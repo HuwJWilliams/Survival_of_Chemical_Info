@@ -139,7 +139,7 @@ if args.n_jobs < 1:
     p.error("--n-jobs must be at least 1")
 
 if args.model_name == "all":
-    for selected_model in ("ridge", "svr", "mlp", "random_forest"):
+    for selected_model in ("ridge", "svr", "random_forest"):
         command = [sys.executable, str(Path(__file__).resolve()), *sys.argv[1:]]
         command[command.index("--model-name") + 1] = selected_model
         print(f"Running {selected_model}", flush=True)
