@@ -1,0 +1,6 @@
+,Bias,SDEP,MSE,RMSE,r2,Pearson_r,Pearson_p,task_type,Accuracy,Balanced_Accuracy,Sensitivity,Specificity,PPV,NPV,AUC,MCC,F1_macro,AUC_OVR
+ABC_mordred,0.5831,4.0791,16.9789,4.1205,0.7383,0.8643,0.0056,regression,,,,,,,,,,
+ABCGG_mordred,0.3619,3.4539,12.0602,3.4728,0.6317,0.8255,0.0116,regression,,,,,,,,,,
+SpAbs_A_mordred,1.8393,7.1258,54.1595,7.3593,0.6799,0.8608,0.0061,regression,,,,,,,,,,
+naHRing_mordred,,,,,,,,binary_classification,0.625,0.5667,0.3333,0.8,0.5,0.6667,0.7,0.1491,,
+n6HRing_mordred,,,,,,,,multiclass_classification,0.625,0.3333,,,,,,0.1833,0.2778,0.573
