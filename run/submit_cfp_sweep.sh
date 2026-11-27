@@ -26,6 +26,7 @@ RANDOM_SEED="${RANDOM_SEED:-42}"
 TEST_SIZE="${TEST_SIZE:-0.3}"
 MINIMUM_TARGS="${MINIMUM_TARGS:-2500}"
 SKIP_EXISTING="${SKIP_EXISTING:-false}"
+REVERSE="${REVERSE:-false}"
 
 # These feature names must be present in both config.py and paths.json.
 PROPERTIES=(all)
@@ -65,6 +66,9 @@ for PROP in "${PROPERTIES[@]}"; do
                 fi
                 if [[ "$SKIP_EXISTING" == "true" ]]; then
                     ARGS+=(--skip-existing)
+                fi
+                if [[ "$REVERSE" == "true" ]]; then
+                    ARGS+=(--reverse)
                 fi
 
                 echo "Running: property=$PROP experiment=$IDENTIFIER model=$MODEL_NAME"

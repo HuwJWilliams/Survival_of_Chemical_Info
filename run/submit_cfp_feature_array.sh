@@ -47,6 +47,7 @@ RANDOM_SEED="${RANDOM_SEED:-42}"
 TEST_SIZE="${TEST_SIZE:-0.3}"
 MINIMUM_TARGS="${MINIMUM_TARGS:-2500}"
 SKIP_EXISTING="${SKIP_EXISTING:-false}"
+REVERSE="${REVERSE:-false}"
 
 ARGS=(
     "$PROJECT_ROOT/run/run_cfp.py"
@@ -67,6 +68,10 @@ fi
 
 if [[ "$SKIP_EXISTING" == "true" ]]; then
     ARGS+=(--skip-existing)
+fi
+
+if [[ "$REVERSE" == "true" ]]; then
+    ARGS+=(--reverse)
 fi
 
 echo "Array task $SLURM_ARRAY_TASK_ID: pred_mordred_tr_${TRAIN_NAME} / $MODEL_NAME"

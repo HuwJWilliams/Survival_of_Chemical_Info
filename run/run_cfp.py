@@ -93,6 +93,13 @@ parser.add_argument(
 )
 
 parser.add_argument(
+    "--reverse",
+    action="store_true",
+    help="Process target features in reverse column order (bottom up). "
+    "Concurrent runs must use separate output directories to avoid overwriting results.",
+)
+
+parser.add_argument(
     "--save-models", action="store_true", help="Flag to save trained models"
 )
 
@@ -228,6 +235,9 @@ train_df = loadAndCleanData(train, full_feats=full_feats, correlation_threshold=
 
 target_df = loadAndCleanData(target, full_feats=full_feats, correlation_threshold=None)
 
+if args.reverse:
+    target_df = target_df.iloc[:, ::-1]
+
 common_idx = train_df.index.intersection(target_df.index)
 
 if args.trimmed_data_size is not None:
@@ -243,6 +253,7 @@ print(
 )
 print(f"Train shape: {train_df.shape}, Test shape: {target_df.shape}")
 print(f"Save path: {save_path}")
+print(f"Target order: {'bottom up' if args.reverse else 'top down'}")
 
 model = TL(
     log_to_file=False,

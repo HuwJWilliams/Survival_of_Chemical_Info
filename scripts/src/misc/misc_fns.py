@@ -62,8 +62,14 @@ def loadData(
                         If the input is not a path (str/Path) or a pandas DataFrame.
     """
     if isinstance(df, (str, Path)) and wildcard in str(df):
+        matching_files = glob(str(df))
+        if not matching_files:
+            raise FileNotFoundError(
+                f"No data files match the input pattern: {df}. "
+                "Check the configured input path and that the feature files have been generated."
+            )
         loaded_df = pd.concat(
-            [pd.read_csv(f, index_col=index_col) for f in glob(str(df))], axis=0
+            [pd.read_csv(f, index_col=index_col) for f in matching_files], axis=0
         )
         try:
             print("Trying to number the index in order")
