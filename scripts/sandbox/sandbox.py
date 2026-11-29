@@ -2584,7 +2584,7 @@ if run_14:
     repeat_by_embedding = {
         "chemberta-dc": 2,
         "chemberta-sey": 3,
-        "molformer-ibm": 2,
+        "molformer-ibm": 1,
         "molformer-dc": 1,
         "selformer": 2,
     }
