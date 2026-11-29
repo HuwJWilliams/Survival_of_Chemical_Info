@@ -2446,7 +2446,10 @@ if run_14:
         "/users/yhb18174/TL_project/results/PKA_predictions/rdkit/random_forest/repeats/repeat_003/external_preds.csv.gz"
     )
     target_column = TARGET_COLUMNS[property_name]
-    target_path = FULL_PATHING["targets"][property_name]
+    target_path = Path("/users/yhb18174/TL_project/datasets/pka/cleaned_pka.csv")
+    validation_ids_path = (
+        prediction_path.parent / "training_data" / "split_validation_ids.csv"
+    )
 
     predictions = pd.read_csv(prediction_path, dtype={"ID": str}).set_index("ID")
     targets = pd.read_csv(target_path, dtype={"ID": str}).set_index("ID")
@@ -2454,6 +2457,16 @@ if run_14:
         raise ValueError("Prediction and target IDs must be unique for alignment.")
     if predictions.index.hasnans or targets.index.hasnans:
         raise ValueError("Prediction and target IDs must not be missing.")
+
+    validation_ids = pd.read_csv(validation_ids_path, dtype={"ID": str})["ID"]
+    if validation_ids.isna().any() or validation_ids.duplicated().any():
+        raise ValueError("Validation IDs must be present and unique.")
+    missing_predictions = validation_ids[~validation_ids.isin(predictions.index)]
+    if len(missing_predictions):
+        raise ValueError(f"Missing predictions for {len(missing_predictions)} validation IDs.")
+    excluded = (~predictions.index.isin(validation_ids)).sum()
+    print(f"Excluding {excluded} predictions outside the saved validation split.")
+    predictions = predictions.loc[validation_ids]
 
     matched = (
         predictions[[target_column]]
@@ -2521,6 +2534,36 @@ if run_14:
         histogram_fig.clear()
         del histogram_ax, histogram_fig
     print(f"Saved: {histogram_path}")
+
+    scatter_path = prediction_path.parent / "external_true_vs_predicted.png"
+    scatter_fig = Figure(figsize=(7, 7))
+    FigureCanvasAgg(scatter_fig)
+    try:
+        scatter_ax = scatter_fig.subplots()
+        scatter_ax.scatter(true, predicted, s=14, alpha=0.5, edgecolors="none")
+        lower = float(min(true.min(), predicted.min()))
+        upper = float(max(true.max(), predicted.max()))
+        padding = max((upper - lower) * 0.05, 0.1)
+        limits = (lower - padding, upper + padding)
+        scatter_ax.plot(limits, limits, "k--", linewidth=1, label="Perfect prediction")
+        scatter_ax.set_xlim(limits)
+        scatter_ax.set_ylim(limits)
+        scatter_ax.set_aspect("equal", adjustable="box")
+        scatter_ax.set_xlabel(f"True {target_column}")
+        scatter_ax.set_ylabel(f"Predicted {target_column}")
+        scatter_ax.set_title(
+            f"{property_name}: {prediction_path.parent.name} (n={len(true):,})\n"
+            f"RMSE={metrics['rmse']:.3f}; R²={metrics['r2']:.3f}; "
+            f"Pearson r={pearson:.3f}; Spearman ρ={spearman:.3f}"
+        )
+        scatter_ax.legend()
+        scatter_fig.tight_layout()
+        scatter_fig.savefig(scatter_path, dpi=300, bbox_inches="tight")
+    finally:
+        scatter_fig.clear()
+        del scatter_ax, scatter_fig
+    matched.to_csv(prediction_path.parent / "external_true_vs_predicted.csv", index_label="ID")
+    print(f"Saved: {scatter_path}")
 
 
 if run_13:
