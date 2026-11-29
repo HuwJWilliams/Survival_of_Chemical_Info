@@ -585,9 +585,13 @@ if run_5:
     ) -> pd.DataFrame:
         full_pathing = FULL_PATHING
         preds_dir = {
-            prop: {feature: Path(path) / "random_forest" for feature, path in features.items()}
+            prop: {
+                feature: Path(path) / "random_forest"
+                for feature, path in features.items()
+            }
             for prop, features in full_pathing["prediction_output_dirs"].items()
-            if prop not in {"cross_feature_predictions", "lipinski_cross_feature_predictions"}
+            if prop
+            not in {"cross_feature_predictions", "lipinski_cross_feature_predictions"}
         }
 
         if properties is None:
@@ -1800,7 +1804,9 @@ if run_10:
     for prop in properties:
         paths = {
             feature: Path(path) / "random_forest"
-            for feature, path in FULL_PATHING["prediction_output_dirs"].get(prop, {}).items()
+            for feature, path in FULL_PATHING["prediction_output_dirs"]
+            .get(prop, {})
+            .items()
         }
         if embedding not in paths or "mordred" not in paths:
             print(f"Skipping {prop}: feature path is not configured")
@@ -2435,7 +2441,7 @@ if run_14:
     sys.path.insert(0, str(project_dir / "run" / "config"))
     from config import FULL_PATHING, TARGET_COLUMNS
 
-    property_name = "pic50"
+    property_name = "pka"
     prediction_path = Path(
         "/users/yhb18174/TL_project/results/PIC50_predictions/"
         "mordred/mlp/repeats/repeat_001/external_preds.csv.gz"
@@ -2450,15 +2456,20 @@ if run_14:
     if predictions.index.hasnans or targets.index.hasnans:
         raise ValueError("Prediction and target IDs must not be missing.")
 
-    matched = predictions[[target_column]].rename(
-        columns={target_column: "predicted"}
-    ).join(
-        targets[[target_column]].rename(columns={target_column: "true"}),
-        how="left", validate="one_to_one",
+    matched = (
+        predictions[[target_column]]
+        .rename(columns={target_column: "predicted"})
+        .join(
+            targets[[target_column]].rename(columns={target_column: "true"}),
+            how="left",
+            validate="one_to_one",
+        )
     )
     matched = matched.apply(pd.to_numeric, errors="coerce")
     valid = np.isfinite(matched["true"]) & np.isfinite(matched["predicted"])
-    print(f"Using {valid.sum()} of {len(matched)} predictions; excluded {(~valid).sum()} missing/non-finite pairs.")
+    print(
+        f"Using {valid.sum()} of {len(matched)} predictions; excluded {(~valid).sum()} missing/non-finite pairs."
+    )
     matched = matched.loc[valid]
     if len(matched) < 2:
         raise ValueError("At least two valid prediction/target pairs are required.")
@@ -2472,16 +2483,18 @@ if run_14:
     else:
         pearson, p_value = pearsonr(true, predicted)
         spearman, _ = spearmanr(true, predicted)
-    metrics = pd.Series({
-        "bias": float(np.mean(error)),
-        "sdep": float(np.std(error)),
-        "mse": float(mse),
-        "rmse": float(np.sqrt(mse)),
-        "r2": float(r2_score(true, predicted)),
-        "r_pearson": float(pearson),
-        "p_pearson": float(p_value),
-        "r_spearman": float(spearman),
-    })
+    metrics = pd.Series(
+        {
+            "bias": float(np.mean(error)),
+            "sdep": float(np.std(error)),
+            "mse": float(mse),
+            "rmse": float(np.sqrt(mse)),
+            "r2": float(r2_score(true, predicted)),
+            "r_pearson": float(pearson),
+            "p_pearson": float(p_value),
+            "r_spearman": float(spearman),
+        }
+    )
     print(metrics.to_string())
     output_path = prediction_path.parent / "external_performance_recalculated.json"
     metrics.to_json(output_path, indent=4, double_precision=15)
