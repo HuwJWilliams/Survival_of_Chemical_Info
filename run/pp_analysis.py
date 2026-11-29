@@ -115,6 +115,20 @@ for prop in args.properties:
     except Exception as e:
         print(f"Could not load performance for {prop}:\n{e}")
 
+# %% ===== Repeat distributions =====
+repeat_frames = []
+for prop in args.properties:
+    repeats = getPropertyRepeatScores(PREDS_DIR[prop], feature_sets)
+    if not repeats.empty:
+        repeats["property"] = prop
+        repeat_frames.append(repeats)
+
+if repeat_frames:
+    repeat_df = pd.concat(repeat_frames, ignore_index=True)
+    for split in ("internal", "external"):
+        for metric in args.analysis_metrics:
+            plotGroupedRepeatBoxes(repeat_df, split, save_path, metric=metric)
+
 # %% ===== Running Analysis =====
 # Creating a bar plots for each property & performance metric
 internal_summary_rows = []

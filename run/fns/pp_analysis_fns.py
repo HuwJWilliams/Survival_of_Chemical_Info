@@ -134,6 +134,80 @@ def getPropertyPerformanceDfs(
     return int_property_performance_df, ext_property_performance_df
 
 
+def getPropertyRepeatScores(property_pathing, feature_sets):
+    """Read individual repeat scores without requiring saved mean/std values."""
+    rows = []
+    for feature in feature_sets:
+        if feature not in property_pathing:
+            continue
+        path = Path(property_pathing[feature]) / "rf_performance.json"
+        try:
+            with path.open() as f:
+                results = json.load(f)
+        except (OSError, ValueError) as exc:
+            print(f"Skipping repeat scores for {feature} ({path}): {exc}")
+            continue
+
+        for split in ("internal", "external"):
+            records = results.get(split, {}).get("individual", [])
+            if not records:
+                print(f"No individual repeat scores for {feature} / {split}")
+            for record in records:
+                rows.append({**record, "feature_set": feature, "split": split})
+    return pd.DataFrame(rows)
+
+
+def plotGroupedRepeatBoxes(
+    repeat_df, split_name, save_path, metric="pearson_r"
+):
+    """Plot individual repeat scores with min/max whiskers and export ranges."""
+    metric_col = getMetricColumn(metric, repeat_df)
+    if metric_col is None:
+        return
+
+    data = repeat_df.loc[repeat_df["split"] == split_name].copy()
+    data[metric_col] = pd.to_numeric(data[metric_col], errors="coerce")
+    data = data.loc[np.isfinite(data[metric_col])]
+    if data.empty:
+        return
+
+    properties = data["property"].drop_duplicates().tolist()
+    features = data["feature_set"].drop_duplicates().tolist()
+    palette = dict(zip(features, sns.color_palette(n_colors=len(features))))
+    output_dir = Path(save_path) / "grouped_boxes"
+    output_dir.mkdir(parents=True, exist_ok=True)
+
+    summary = data.groupby(["property", "feature_set"])[metric_col].agg(
+        ["count", "min", "max", "mean", "std"]
+    )
+    summary["range"] = summary["max"] - summary["min"]
+    summary.to_csv(output_dir / f"{split_name}_{metric}_ranges.csv")
+
+    fig, ax = plt.subplots(figsize=(max(14, len(properties)), 7))
+    sns.boxplot(
+        data=data, x="property", y=metric_col, hue="feature_set",
+        order=properties, hue_order=features, palette=palette,
+        whis=(0, 100), dodge=True, ax=ax,
+    )
+    sns.stripplot(
+        data=data, x="property", y=metric_col, hue="feature_set",
+        order=properties, hue_order=features, palette=palette,
+        dodge=True, jitter=0.08, size=5, edgecolor="black",
+        linewidth=0.5, legend=False, ax=ax,
+    )
+    ax.set_title(
+        f"{split_name}: {metric} across repeats (whiskers: min–max)"
+    )
+    ax.tick_params(axis="x", labelrotation=45)
+    ax.legend(title="feature_set", bbox_to_anchor=(1.02, 1), loc="upper left")
+    fig.tight_layout()
+    fig.savefig(
+        output_dir / f"{split_name}_{metric}_grouped_boxes.png",
+        dpi=400, bbox_inches="tight",
+    )
+    plt.close(fig)
+
+
 def getFeatureColourConfig(
     feature_ls: list[str],
     colour_map: dict[str, str],
