@@ -2443,8 +2443,7 @@ if run_14:
 
     property_name = "pka"
     prediction_path = Path(
-        "/users/yhb18174/TL_project/results/PIC50_predictions/"
-        "mordred/mlp/repeats/repeat_001/external_preds.csv.gz"
+        "/users/yhb18174/TL_project/results/PKA_predictions/rdkit/random_forest/repeats/repeat_003/external_preds.csv.gz"
     )
     target_column = TARGET_COLUMNS[property_name]
     target_path = FULL_PATHING["targets"][property_name]
