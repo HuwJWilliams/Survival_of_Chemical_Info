@@ -2431,7 +2431,7 @@ if run_12:
 
 
 # %% Recalculate a single repeat's external regression metrics
-if run_14:
+def recalculate_external_repeat(feature_set, repeat_number):
     import sys
     import numpy as np
     from scipy.stats import pearsonr, spearmanr
@@ -2442,9 +2442,14 @@ if run_14:
     from config import FULL_PATHING, TARGET_COLUMNS
 
     property_name = "pka"
+    repeat_name = f"repeat_{repeat_number:03d}"
     prediction_path = Path(
-        "/users/yhb18174/TL_project/results/PKA_predictions/rdkit/random_forest/repeats/repeat_003/external_preds.csv.gz"
-    )
+        "/users/yhb18174/TL_project/results/PKA_predictions"
+    ) / feature_set / "random_forest" / "repeats" / repeat_name / "external_preds.csv.gz"
+    print(f"\nRecalculating {property_name} / {feature_set} / random_forest / {repeat_name}")
+    if not prediction_path.exists():
+        print(f"Skipping missing predictions: {prediction_path}")
+        return
     target_column = TARGET_COLUMNS[property_name]
     target_path = Path("/users/yhb18174/TL_project/datasets/pka/cleaned_pka.csv")
     validation_ids_path = (
@@ -2533,7 +2538,7 @@ if run_14:
         histogram_ax.set_xlabel(f"Predicted {target_column}")
         histogram_ax.set_ylabel("Molecule count")
         histogram_ax.set_title(
-            f"{property_name}: {prediction_path.parent.name} predictions "
+            f"{property_name}: {feature_set} / {prediction_path.parent.name} predictions "
             f"(n={len(predicted):,}; true ≤ P99 = {true_p99:.3g})"
         )
         histogram_fig.tight_layout()
@@ -2560,7 +2565,7 @@ if run_14:
         scatter_ax.set_xlabel(f"True {target_column}")
         scatter_ax.set_ylabel(f"Predicted {target_column}")
         scatter_ax.set_title(
-            f"{property_name}: {prediction_path.parent.name} "
+            f"{property_name}: {feature_set} / {prediction_path.parent.name} "
             f"(n={len(true):,}; true ≤ P99 = {true_p99:.3g})\n"
             f"RMSE={metrics['rmse']:.3f}; R²={metrics['r2']:.3f}; "
             f"Pearson r={pearson:.3f}; Spearman ρ={spearman:.3f}"
@@ -2573,6 +2578,18 @@ if run_14:
         del scatter_ax, scatter_fig
     matched.to_csv(prediction_path.parent / "external_true_vs_predicted_true_p99.csv", index_label="ID")
     print(f"Saved: {scatter_path}")
+
+
+if run_14:
+    repeat_by_embedding = {
+        "chemberta-dc": 2,
+        "chemberta-sey": 3,
+        "molformer-ibm": 2,
+        "molformer-dc": 1,
+        "selformer": 2,
+    }
+    for embedding, repeat_number in repeat_by_embedding.items():
+        recalculate_external_repeat(f"ft-scaffold-{embedding}", repeat_number)
 
 
 if run_13:
