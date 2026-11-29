@@ -2499,6 +2499,29 @@ if run_14:
     metrics.to_json(output_path, indent=4, double_precision=15)
     print(f"Saved: {output_path}")
 
+    # Use a file-only canvas so the histogram does not open a figure window.
+    from matplotlib.figure import Figure
+    from matplotlib.backends.backend_agg import FigureCanvasAgg
+
+    histogram_path = prediction_path.parent / "external_predictions_histogram.png"
+    histogram_fig = Figure(figsize=(9, 5))
+    FigureCanvasAgg(histogram_fig)
+    try:
+        histogram_ax = histogram_fig.subplots()
+        histogram_ax.hist(predicted, bins=50, color="steelblue", edgecolor="white")
+        histogram_ax.set_xlabel(f"Predicted {target_column}")
+        histogram_ax.set_ylabel("Molecule count")
+        histogram_ax.set_title(
+            f"{property_name}: {prediction_path.parent.name} predictions "
+            f"(n={len(predicted):,}; valid metric pairs)"
+        )
+        histogram_fig.tight_layout()
+        histogram_fig.savefig(histogram_path, dpi=300, bbox_inches="tight")
+    finally:
+        histogram_fig.clear()
+        del histogram_ax, histogram_fig
+    print(f"Saved: {histogram_path}")
+
 
 if run_13:
     import numpy as np
