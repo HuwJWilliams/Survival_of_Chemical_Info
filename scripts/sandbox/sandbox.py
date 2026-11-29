@@ -2483,6 +2483,14 @@ if run_14:
         f"Using {valid.sum()} of {len(matched)} predictions; excluded {(~valid).sum()} missing/non-finite pairs."
     )
     matched = matched.loc[valid]
+    # One-sided filter: retain true values at or below the validation-set P99.
+    true_p99 = matched["true"].quantile(0.99)
+    above_p99 = matched["true"] > true_p99
+    print(
+        f"True-value P99 cutoff: {true_p99:.6g}; "
+        f"excluding {above_p99.sum()} of {len(matched)} valid pairs."
+    )
+    matched = matched.loc[~above_p99].copy()
     if len(matched) < 2:
         raise ValueError("At least two valid prediction/target pairs are required.")
 
@@ -2508,7 +2516,7 @@ if run_14:
         }
     )
     print(metrics.to_string())
-    output_path = prediction_path.parent / "external_performance_recalculated.json"
+    output_path = prediction_path.parent / "external_performance_recalculated_true_p99.json"
     metrics.to_json(output_path, indent=4, double_precision=15)
     print(f"Saved: {output_path}")
 
@@ -2516,7 +2524,7 @@ if run_14:
     from matplotlib.figure import Figure
     from matplotlib.backends.backend_agg import FigureCanvasAgg
 
-    histogram_path = prediction_path.parent / "external_predictions_histogram.png"
+    histogram_path = prediction_path.parent / "external_predictions_histogram_true_p99.png"
     histogram_fig = Figure(figsize=(9, 5))
     FigureCanvasAgg(histogram_fig)
     try:
@@ -2526,7 +2534,7 @@ if run_14:
         histogram_ax.set_ylabel("Molecule count")
         histogram_ax.set_title(
             f"{property_name}: {prediction_path.parent.name} predictions "
-            f"(n={len(predicted):,}; valid metric pairs)"
+            f"(n={len(predicted):,}; true ≤ P99 = {true_p99:.3g})"
         )
         histogram_fig.tight_layout()
         histogram_fig.savefig(histogram_path, dpi=300, bbox_inches="tight")
@@ -2535,7 +2543,7 @@ if run_14:
         del histogram_ax, histogram_fig
     print(f"Saved: {histogram_path}")
 
-    scatter_path = prediction_path.parent / "external_true_vs_predicted.png"
+    scatter_path = prediction_path.parent / "external_true_vs_predicted_true_p99.png"
     scatter_fig = Figure(figsize=(7, 7))
     FigureCanvasAgg(scatter_fig)
     try:
@@ -2552,7 +2560,8 @@ if run_14:
         scatter_ax.set_xlabel(f"True {target_column}")
         scatter_ax.set_ylabel(f"Predicted {target_column}")
         scatter_ax.set_title(
-            f"{property_name}: {prediction_path.parent.name} (n={len(true):,})\n"
+            f"{property_name}: {prediction_path.parent.name} "
+            f"(n={len(true):,}; true ≤ P99 = {true_p99:.3g})\n"
             f"RMSE={metrics['rmse']:.3f}; R²={metrics['r2']:.3f}; "
             f"Pearson r={pearson:.3f}; Spearman ρ={spearman:.3f}"
         )
@@ -2562,7 +2571,7 @@ if run_14:
     finally:
         scatter_fig.clear()
         del scatter_ax, scatter_fig
-    matched.to_csv(prediction_path.parent / "external_true_vs_predicted.csv", index_label="ID")
+    matched.to_csv(prediction_path.parent / "external_true_vs_predicted_true_p99.csv", index_label="ID")
     print(f"Saved: {scatter_path}")
 
 
