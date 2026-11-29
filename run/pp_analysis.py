@@ -8,6 +8,13 @@ import sys
 from pathlib import Path
 
 import pandas as pd
+import matplotlib
+
+# Select a file-only backend before any helper imports pyplot.
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+
+plt.ioff()
 
 # %% ===== Project Imports & Pathing Setup=====
 RUN_DIR = Path(__file__).resolve().parent
@@ -269,6 +276,7 @@ for prop, int_ext_perfs in full_performance_dict.items():
                 colour_map=colour_map,
                 y_lims=y_lim,
             )
+            plt.close("all")
 
 # %% ===== True vs Predicted Plots =====
 true_vs_pred_rows = []
@@ -524,6 +532,7 @@ if not iqr_external_df.empty:
                 colour_map=colour_map,
                 y_lims=y_lim,
             )
+            plt.close("all")
 
         plotGroupedPropertyFeatureBar(
             summary_df=iqr_external_df,
