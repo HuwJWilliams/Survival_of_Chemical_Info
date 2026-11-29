@@ -23,7 +23,7 @@ from config import (
 from pp_analysis_fns import *
 
 sys.path.insert(0, str(SRC_DIR / "pathing"))
-from get_paths import getPaths
+from get_paths import getPaths, getSinglePropertyPaths
 
 sys.path.insert(0, str(SRC_DIR / "visualisation"))
 from vis import Visualise
@@ -32,7 +32,7 @@ v = Visualise(save_all=False)
 
 FULL_PATHING = getPaths(PATHING_JSON_PATH)
 RESULTS_DIR = FULL_PATHING["imp_dirs"]["results_dir"]
-PREDS_DIR = FULL_PATHING["prediction_output_dirs"]["rf"]
+PREDS_DIR = getSinglePropertyPaths(FULL_PATHING)
 AVAILABLE_FEATURE_SETS = sorted(
     set(SUPPORTED_FEATURE_SETS).union(
         feature for property_paths in PREDS_DIR.values() for feature in property_paths
@@ -46,10 +46,17 @@ parser = argparse.ArgumentParser(
 )
 
 parser.add_argument(
+    "--model-name",
+    choices=["random_forest", "svr", "ridge"],
+    default="random_forest",
+    help="Model subdirectory to analyse within each feature directory.",
+)
+
+parser.add_argument(
     "--properties",
     nargs="+",
-    default=FULL_PATHING["prediction_output_dirs"]["rf"].keys(),
-    choices=FULL_PATHING["prediction_output_dirs"]["rf"].keys(),
+    default=list(PREDS_DIR),
+    choices=list(PREDS_DIR),
     help=f"Name of the experiments ran.",
 )
 
@@ -63,8 +70,8 @@ parser.add_argument(
 
 parser.add_argument(
     "--save-dir",
-    default=str(RESULTS_DIR / "pp_analysis"),
-    help="Where to plot the results",
+    default=None,
+    help="Output folder; defaults to RESULTS_DIR/pp_analysis/<model-name>.",
 )
 
 parser.add_argument(
@@ -76,6 +83,14 @@ parser.add_argument(
 )
 
 args = parser.parse_args()
+PREDS_DIR = {
+    prop: {
+        feature: Path(feature_path) / args.model_name
+        for feature, feature_path in property_paths.items()
+    }
+    for prop, property_paths in PREDS_DIR.items()
+}
+performance_filename = f"{args.model_name}_performance.json"
 args.properties, feature_sets = selectPPAnalysisInputs(
     PREDS_DIR,
     FULL_PATHING["targets"],
@@ -91,7 +106,11 @@ if not args.properties:
 
 # %% ===== Loading the Data =====
 full_performance_dict = {}
-save_path = Path(args.save_dir).expanduser()
+save_path = (
+    Path(args.save_dir).expanduser()
+    if args.save_dir is not None
+    else RESULTS_DIR / "pp_analysis" / args.model_name
+)
 save_path.mkdir(parents=True, exist_ok=True)
 
 colour_map = getFeatureColourConfig(feature_ls=feature_sets, colour_map=v.colour_map)
@@ -105,6 +124,7 @@ for prop in args.properties:
             getPropertyPerformanceDfs(
                 property_pathing=property_pathing,
                 feature_sets=feature_sets,
+                perf_fname=performance_filename,
             )
         )
 
@@ -118,7 +138,9 @@ for prop in args.properties:
 # %% ===== Repeat distributions =====
 repeat_frames = []
 for prop in args.properties:
-    repeats = getPropertyRepeatScores(PREDS_DIR[prop], feature_sets)
+    repeats = getPropertyRepeatScores(
+        PREDS_DIR[prop], feature_sets, perf_fname=performance_filename
+    )
     if not repeats.empty:
         repeats["property"] = prop
         repeat_frames.append(repeats)

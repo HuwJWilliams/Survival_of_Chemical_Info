@@ -134,13 +134,15 @@ def getPropertyPerformanceDfs(
     return int_property_performance_df, ext_property_performance_df
 
 
-def getPropertyRepeatScores(property_pathing, feature_sets):
+def getPropertyRepeatScores(
+    property_pathing, feature_sets, perf_fname="rf_performance.json"
+):
     """Read individual repeat scores without requiring saved mean/std values."""
     rows = []
     for feature in feature_sets:
         if feature not in property_pathing:
             continue
-        path = Path(property_pathing[feature]) / "rf_performance.json"
+        path = Path(property_pathing[feature]) / perf_fname
         try:
             with path.open() as f:
                 results = json.load(f)

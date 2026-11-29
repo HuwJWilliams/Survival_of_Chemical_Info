@@ -20,11 +20,14 @@ from config import (
 from feature_importance_analysis_fns import runFeatureImportanceAnalysis
 
 sys.path.insert(0, str(SRC_DIR / "pathing"))
-from get_paths import getPaths
+from get_paths import getPaths, getSinglePropertyPaths
 
 FULL_PATHING = getPaths(PATHING_JSON_PATH)
 RESULTS_DIR = FULL_PATHING["imp_dirs"]["results_dir"]
-PREDS_DIR = FULL_PATHING["prediction_output_dirs"]["rf"]
+PREDS_DIR = {
+    prop: {feature: Path(path) / "random_forest" for feature, path in features.items()}
+    for prop, features in getSinglePropertyPaths(FULL_PATHING).items()
+}
 
 
 # %% ===== Argument Parsing =====

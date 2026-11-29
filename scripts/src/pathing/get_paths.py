@@ -23,7 +23,6 @@ def createPathingJSON(json_name="test_paths.json"):
         "targets": {},
         "full_features": {},
         "prediction_output_dirs": {
-            "rf": {},
             "cross_feature_predictions": {},
             "lipinski_cross_feature_predictions": {},
         },
@@ -73,6 +72,15 @@ def getPaths(json_path: str | Path = FILE_DIR / "paths.json"):
         return obj
 
     return replace_paths(paths)
+
+
+def getSinglePropertyPaths(paths: dict) -> dict:
+    """Return property/feature paths, excluding cross-feature result blocks."""
+    return {
+        key: value
+        for key, value in paths["prediction_output_dirs"].items()
+        if key not in {"cross_feature_predictions", "lipinski_cross_feature_predictions"}
+    }
 
 
 def _dataset_feature_prefix(dataset_key: str, for_results: bool = False) -> str:
@@ -156,16 +164,15 @@ def addNewDatasetPaths(
             feature
         ] = f"{dataset_dir}/{dataset_key}_{feature}.csv"
 
-    # prediction_output_dirs rf
+    # Model-independent property/feature result directories
     result_prefix = dataset_prefix.upper()
 
-    json_contents["prediction_output_dirs"].setdefault("rf", {})
-    json_contents["prediction_output_dirs"]["rf"][dataset_key] = {}
+    json_contents["prediction_output_dirs"][dataset_key] = {}
 
     for feature in feature_sets:
-        json_contents["prediction_output_dirs"]["rf"][dataset_key][
+        json_contents["prediction_output_dirs"][dataset_key][
             feature
-        ] = f"${{RESULTS_DIR}}/{result_prefix}_predictions_rf/{feature}"
+        ] = f"${{RESULTS_DIR}}/{result_prefix}_predictions/{feature}"
 
     # cross-feature prediction paths
     existing_features = list(
@@ -214,13 +221,12 @@ def addFeatureSetPaths(
         dataset_dir = _target_dataset_dir(json_contents, dataset)
         block[feature_name] = f"{dataset_dir}/{dataset}_{feature_name}.csv"
 
-    # prediction_output_dirs rf/lr
-    for model in ["rf", "lr"]:
-        for dataset, block in json_contents["prediction_output_dirs"][model].items():
-            result_prefix = _dataset_feature_prefix(dataset, for_results=True)
-            block[feature_name] = (
-                f"${{RESULTS_DIR}}/{result_prefix}_predictions_{model}/{feature_name}"
-            )
+    # Model-independent property/feature result directories
+    for dataset, block in getSinglePropertyPaths(json_contents).items():
+        result_prefix = _dataset_feature_prefix(dataset, for_results=True)
+        block[feature_name] = (
+            f"${{RESULTS_DIR}}/{result_prefix}_predictions/{feature_name}"
+        )
 
     # dataset_analysis
     json_contents["dataset_analysis"]["descriptor_analysis"][

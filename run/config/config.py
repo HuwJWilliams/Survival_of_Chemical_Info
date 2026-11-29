@@ -28,7 +28,6 @@ EMPTY_PATHING = {
     "targets": {},
     "full_features": {},
     "prediction_output_dirs": {
-        "rf": {},
         "cross_feature_predictions": {},
         "lipinski_cross_feature_predictions": {},
     },

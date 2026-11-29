@@ -583,7 +583,11 @@ if run_5:
         save_dir: str | Path | None = None,
     ) -> pd.DataFrame:
         full_pathing = FULL_PATHING
-        preds_dir = full_pathing["prediction_output_dirs"]["rf"]
+        preds_dir = {
+            prop: {feature: Path(path) / "random_forest" for feature, path in features.items()}
+            for prop, features in full_pathing["prediction_output_dirs"].items()
+            if prop not in {"cross_feature_predictions", "lipinski_cross_feature_predictions"}
+        }
 
         if properties is None:
             properties = sorted(preds_dir.keys())
@@ -1793,7 +1797,10 @@ if run_10:
 
     rows = []
     for prop in properties:
-        paths = FULL_PATHING["prediction_output_dirs"]["rf"].get(prop, {})
+        paths = {
+            feature: Path(path) / "random_forest"
+            for feature, path in FULL_PATHING["prediction_output_dirs"].get(prop, {}).items()
+        }
         if embedding not in paths or "mordred" not in paths:
             print(f"Skipping {prop}: feature path is not configured")
             continue
