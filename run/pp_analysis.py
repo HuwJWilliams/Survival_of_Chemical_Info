@@ -160,7 +160,9 @@ if repeat_frames:
     repeat_df = pd.concat(repeat_frames, ignore_index=True)
     for split in ("internal", "external"):
         for metric in args.analysis_metrics:
-            plotGroupedRepeatBoxes(repeat_df, split, save_path, metric=metric)
+            plotGroupedRepeatBoxes(
+                repeat_df, split, save_path, metric=metric, colour_map=colour_map
+            )
 
 # %% ===== Running Analysis =====
 # Creating a bar plots for each property & performance metric

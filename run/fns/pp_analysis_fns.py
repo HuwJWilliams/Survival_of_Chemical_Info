@@ -160,7 +160,7 @@ def getPropertyRepeatScores(
 
 
 def plotGroupedRepeatBoxes(
-    repeat_df, split_name, save_path, metric="pearson_r"
+    repeat_df, split_name, save_path, metric="pearson_r", colour_map=None
 ):
     """Plot individual repeat scores with min/max whiskers and export ranges."""
     metric_col = getMetricColumn(metric, repeat_df)
@@ -175,7 +175,17 @@ def plotGroupedRepeatBoxes(
 
     properties = data["property"].drop_duplicates().tolist()
     features = data["feature_set"].drop_duplicates().tolist()
-    palette = dict(zip(features, sns.color_palette(n_colors=len(features))))
+    if colour_map is None:
+        colour_map = getFeatureColourConfig(features, v.colour_map)
+    styles = {
+        feature: getFeatureStyleFromConfig(colour_map, feature)
+        for feature in features
+    }
+    palette = {feature: style[0] for feature, style in styles.items()}
+    hatches = {
+        feature: "//" if feature.startswith("ft-scaffold-") else style[1]
+        for feature, style in styles.items()
+    }
     output_dir = Path(save_path) / "grouped_boxes"
     output_dir.mkdir(parents=True, exist_ok=True)
 
@@ -189,8 +199,14 @@ def plotGroupedRepeatBoxes(
     sns.boxplot(
         data=data, x="property", y=metric_col, hue="feature_set",
         order=properties, hue_order=features, palette=palette,
-        whis=(0, 100), dodge=True, ax=ax,
+        whis=(0, 100), dodge=True, saturation=1, ax=ax,
     )
+    # Seaborn creates one box container per hue, even with missing properties.
+    box_containers = [container for container in ax.containers if hasattr(container, "boxes")]
+    for feature, container in zip(features, box_containers):
+        for box in container.boxes:
+            box.set_hatch(hatches[feature])
+            box.set_edgecolor("black")
     sns.stripplot(
         data=data, x="property", y=metric_col, hue="feature_set",
         order=properties, hue_order=features, palette=palette,
@@ -201,7 +217,15 @@ def plotGroupedRepeatBoxes(
         f"{split_name}: {metric} across repeats (whiskers: min–max)"
     )
     ax.tick_params(axis="x", labelrotation=45)
-    ax.legend(title="feature_set", bbox_to_anchor=(1.02, 1), loc="upper left")
+    from matplotlib.patches import Patch
+
+    legend_handles = [
+        Patch(facecolor=palette[feature], edgecolor="black",
+              hatch=hatches[feature], label=feature)
+        for feature in features
+    ]
+    ax.legend(handles=legend_handles, title="feature_set",
+              bbox_to_anchor=(1.02, 1), loc="upper left")
     fig.tight_layout()
     fig.savefig(
         output_dir / f"{split_name}_{metric}_grouped_boxes.png",
