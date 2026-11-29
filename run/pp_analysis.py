@@ -90,7 +90,11 @@ PREDS_DIR = {
     }
     for prop, property_paths in PREDS_DIR.items()
 }
-performance_filename = f"{args.model_name}_performance.json"
+performance_filename = (
+    "rf_performance.json"
+    if args.model_name == "random_forest"
+    else f"{args.model_name}_performance.json"
+)
 args.properties, feature_sets = selectPPAnalysisInputs(
     PREDS_DIR,
     FULL_PATHING["targets"],

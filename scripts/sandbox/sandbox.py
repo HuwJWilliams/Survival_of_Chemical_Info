@@ -14,7 +14,8 @@ run_11 = False  # Mordred group importance across properties
 run_9 = False  # MoeType Pearson r SD across descriptors, excluding LabuteASA
 run_10 = False  # Property prediction comparison plot
 run_12 = False  # Group-balanced Mordred selection across SVR, ridge and fixed-HP RF
-run_13 = True
+run_13 = False
+run_14 = True  # Recalculate external metrics for one saved prediction file
 
 if any((run_1, run_2, run_3, run_4, run_5, run_6, run_7, run_8, run_11)):
     import matplotlib.pyplot as plt
@@ -2421,6 +2422,70 @@ if run_12:
             plt.close(fig)
             pd.DataFrame(count_rows).to_csv(plot_path.with_suffix(".csv"), index=False)
             print(f"Saved: {plot_path}")
+
+
+# %% Recalculate a single repeat's external regression metrics
+if run_14:
+    import sys
+    import numpy as np
+    from scipy.stats import pearsonr, spearmanr
+    from sklearn.metrics import mean_squared_error, r2_score
+
+    project_dir = Path(__file__).resolve().parents[2]
+    sys.path.insert(0, str(project_dir / "run" / "config"))
+    from config import FULL_PATHING, TARGET_COLUMNS
+
+    property_name = "pic50"
+    prediction_path = Path(
+        "/users/yhb18174/TL_project/results/PIC50_predictions/"
+        "mordred/mlp/repeats/repeat_001/external_preds.csv.gz"
+    )
+    target_column = TARGET_COLUMNS[property_name]
+    target_path = FULL_PATHING["targets"][property_name]
+
+    predictions = pd.read_csv(prediction_path, dtype={"ID": str}).set_index("ID")
+    targets = pd.read_csv(target_path, dtype={"ID": str}).set_index("ID")
+    if not predictions.index.is_unique or not targets.index.is_unique:
+        raise ValueError("Prediction and target IDs must be unique for alignment.")
+    if predictions.index.hasnans or targets.index.hasnans:
+        raise ValueError("Prediction and target IDs must not be missing.")
+
+    matched = predictions[[target_column]].rename(
+        columns={target_column: "predicted"}
+    ).join(
+        targets[[target_column]].rename(columns={target_column: "true"}),
+        how="left", validate="one_to_one",
+    )
+    matched = matched.apply(pd.to_numeric, errors="coerce")
+    valid = np.isfinite(matched["true"]) & np.isfinite(matched["predicted"])
+    print(f"Using {valid.sum()} of {len(matched)} predictions; excluded {(~valid).sum()} missing/non-finite pairs.")
+    matched = matched.loc[valid]
+    if len(matched) < 2:
+        raise ValueError("At least two valid prediction/target pairs are required.")
+
+    true = matched["true"].to_numpy()
+    predicted = matched["predicted"].to_numpy()
+    error = true - predicted
+    mse = mean_squared_error(true, predicted)
+    if np.ptp(true) == 0 or np.ptp(predicted) == 0:
+        pearson, p_value, spearman = np.nan, np.nan, np.nan
+    else:
+        pearson, p_value = pearsonr(true, predicted)
+        spearman, _ = spearmanr(true, predicted)
+    metrics = pd.Series({
+        "bias": float(np.mean(error)),
+        "sdep": float(np.std(error)),
+        "mse": float(mse),
+        "rmse": float(np.sqrt(mse)),
+        "r2": float(r2_score(true, predicted)),
+        "r_pearson": float(pearson),
+        "p_pearson": float(p_value),
+        "r_spearman": float(spearman),
+    })
+    print(metrics.to_string())
+    output_path = prediction_path.parent / "external_performance_recalculated.json"
+    metrics.to_json(output_path, indent=4, double_precision=15)
+    print(f"Saved: {output_path}")
 
 
 if run_13:
