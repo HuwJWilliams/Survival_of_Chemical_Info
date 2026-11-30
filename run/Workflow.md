@@ -195,6 +195,18 @@ python generate_features.py \
 ```
 
 
+To use the same starting molecules across CFP experiments, pass
+`--reference-ids /path/to/reference.csv`. The CSV must have a unique, non-empty
+`ID` column; extra columns are ignored. Every reference ID must exist in both
+loaded feature sets, otherwise the run stops. Reference order is preserved.
+If supplied, `--trimmed-data-size N` samples this reference pool with seed 42,
+so the same reference CSV and size select the same molecules across experiments.
+Each run writes `selected_ids.csv` in its model output directory; this can be
+reused as a reference in another run. Per-descriptor missing-value, class, and
+outlier filtering still occurs later, so final model populations may differ.
+Use a fresh results location when changing the molecule pool rather than resuming
+old results with `--skip-existing`.
+
 #### Note:
 There are more arguments for optimisation parameters which can be found in the `generate_features.py` script, or by using:
 ```bash

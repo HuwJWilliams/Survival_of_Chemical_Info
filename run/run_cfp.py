@@ -11,6 +11,7 @@ import sys
 from glob import glob
 import json
 import numpy as np
+from fns.cfp_selection_fns import selectReferenceIDs
 
 # %% ===== Project Imports & Pathing Setup =====
 RUN_DIR = Path(__file__).resolve().parent
@@ -144,8 +145,15 @@ parser.add_argument(
 parser.add_argument(
     "--trimmed-data-size", default=None, type=int, help="Final size of data"
 )
+parser.add_argument(
+    "--reference-ids", type=Path,
+    help="CSV with an ID column defining the molecule pool before size trimming. "
+    "Every ID must exist in both input features and targets.",
+)
 
 args = parser.parse_args()
+if args.trimmed_data_size is not None and args.trimmed_data_size < 1:
+    parser.error("--trimmed-data-size must be positive")
 train = args.train.lower()
 target = args.target.lower()
 identifier = f"pred_{target}_tr_{train}"
@@ -238,6 +246,16 @@ target_df = loadAndCleanData(target, full_feats=full_feats, correlation_threshol
 if args.reverse:
     target_df = target_df.iloc[:, ::-1]
 
+if args.reference_ids is not None:
+    train_ids, target_ids = selectReferenceIDs(
+        train_df.index, target_df.index, args.reference_ids
+    )
+    train_df = train_df.loc[train_ids].copy()
+    target_df = target_df.loc[target_ids].copy()
+    # Use identical index labels even if CSV inference gave different ID types.
+    target_df.index = train_df.index.copy()
+    print(f"Reference molecule pool: {len(train_df)} ({args.reference_ids})")
+
 common_idx = train_df.index.intersection(target_df.index)
 
 if args.trimmed_data_size is not None:
@@ -246,6 +264,7 @@ if args.trimmed_data_size is not None:
     shuffled_idx = rng.permutation(common_idx.to_numpy())
     common_idx = pd.Index(shuffled_idx[: args.trimmed_data_size], name=common_idx.name)
 train_df, target_df = train_df.loc[common_idx], target_df.loc[common_idx]
+pd.DataFrame({"ID": common_idx}).to_csv(save_path / "selected_ids.csv", index=False)
 
 
 print(
