@@ -3,7 +3,7 @@ from pathlib import Path
 
 # Enable only the analyses you want to run.
 run_1 = False  # Fine-tuning training loss
-run_2 = False  # Average descriptor performance
+run_2 = True  # Average descriptor performance
 run_3 = False  # RDKit feature importance for Mordred autocorrelation
 run_4 = False  # Atomic-mass autocorrelation distributions
 run_5 = False  # Fine-tuned vs ID-trimmed base predictions
@@ -14,7 +14,7 @@ run_11 = False  # Mordred group importance across properties
 run_9 = False  # MoeType Pearson r SD across descriptors, excluding LabuteASA
 run_10 = False  # Property prediction comparison plot
 run_12 = False  # Group-balanced Mordred selection across SVR, ridge and fixed-HP RF
-run_13 = True
+run_13 = False
 run_14 = False  # Recalculate external metrics for one saved prediction file
 run_15 = False  # Ridge minus RF Pearson r by Mordred descriptor group
 
@@ -154,11 +154,6 @@ if run_1:
 # %% Checking averages
 if run_2:
 
-    data = pd.read_csv(
-        "/users/yhb18174/TL_project/results/lipinski_embeddings_and_descriptor_predictions/pred_mordred_avg_transformers/descriptor_r2_by_model_with_average.csv",
-        index_col=0,
-    )
-
     def averageExperimentPerformanceTotalDescriptors(
         exp: str,
         exp_dir: str | Path,
@@ -252,43 +247,28 @@ if run_2:
     import sys
     from pathlib import Path
 
-    CONFIG_DIR = Path(__file__).resolve().parents[2] / "run" / "config"
-    sys.path.insert(0, str(CONFIG_DIR))
-    from config import FULL_PATHING, SRC_DIR
-
-    total_average_dfs = []
-
-    cfp_block = FULL_PATHING["prediction_output_dirs"][
-        "lipinski_cross_feature_predictions"
-    ]["all"]
-
-    for exp, exp_dir in cfp_block.items():
-        exp_parts = exp.split("_")
-
-        if len(exp_parts) < 4:
-            continue
-
-        pred_feature = exp_parts[1]
-
-        if pred_feature != "mordred" and exp != "pred_rdkit_tr_mordred":
-            continue
-
-        try:
-            total_average_df = averageExperimentPerformanceTotalDescriptors(
-                exp=exp,
-                exp_dir=exp_dir,
-            )
-            total_average_dfs.append(total_average_df)
-        except Exception as e:
-            print(e)
-
-    all_total_average_df = pd.concat(total_average_dfs, ignore_index=True)
-    numeric_cols = all_total_average_df.select_dtypes(include="number").columns
-    all_total_average_df[numeric_cols] = all_total_average_df[numeric_cols].round(3)
-    all_total_average_df.to_csv(
-        "/users/yhb18174/TL_project/results/lipinski_embeddings_and_descriptor_predictions/pred_mordred_all_task_metric_avg_perf.csv",
-        index=False,
+    results_root = Path(
+        "/users/yhb18174/TL_project/results/"
+        "lipinski_embeddings_and_descriptor_predictions"
     )
+    experiments = [
+        ("pred_mordred_tr_molformer-dc", "ridge"),
+        ("pred_mordred_tr_maccs", "svr"),
+        ("pred_mordred_tr_maccs", "ridge"),
+    ]
+    averages = []
+    for exp, model in experiments:
+        exp_dir = results_root / exp / model
+        average = averageExperimentPerformanceTotalDescriptors(
+            exp, exp_dir, save=False
+        )
+        average.insert(1, "model", model)
+        averages.append(average)
+    average_df = pd.concat(averages, ignore_index=True)
+    average_df.to_csv(
+        Path(__file__).resolve().parent / "total_descriptor_average.csv", index=False
+    )
+    print(average_df.to_string(index=False))
 
 
 # %% Plot top RDKit features for predicting Mordred Autocorrelation descriptors
