@@ -1,5 +1,27 @@
 # Feature Investigation Workflow
 
+### Baseline random forests with the fine-tuning molecules added to training
+
+```bash
+python run/run_single_prediction.py \
+    --model-name random_forest --predict-on bp --feature-set mordred \
+    --fine-tuned-reference ft-random-molformer-dc --n-fine-tuning-mols 2000
+```
+
+This compares the loaded baseline data IDs with all CSV batches for the selected
+fine-tuned reference for the same property. It sets aside the 2,000 absent IDs,
+splits the reference pool 80:20 for each repeat, then adds the absent molecules
+only to training. The reference must be complete: missing batches can invalidate
+the inferred fine-tuning IDs. A count mismatch, duplicate IDs, or missing baseline
+rows stops the run. Use the matching random or scaffold reference for your experiment.
+
+This option supports baseline descriptors and untuned embeddings with
+`--model-name random_forest`. Results go under
+`random_forest/with_fine_tuning_molecules/<reference>/`, including
+`extra_training_ids.csv` and the reference configuration. Existing internal
+resampling and target outlier trimming still apply to the enlarged training set.
+Without this option, the usual split and output location are retained.
+
 This file will help you understand and use each of the scripts in the `run/` directory.
 
 ## Overall Structure Flowchart

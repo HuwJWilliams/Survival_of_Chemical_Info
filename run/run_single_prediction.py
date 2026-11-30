@@ -38,6 +38,7 @@ from misc_fns import loadData
 sys.path.insert(0, str(SRC_DIR / "datasets"))
 from feature_cleaning import cleanFeatureDF
 from group_descriptors import getGroups
+from fns.single_prediction_fns import partitionFineTuningMolecules, splitWithExtraTraining
 
 # %% ===== Argument Parsing =====
 p = argparse.ArgumentParser()
@@ -55,6 +56,16 @@ p.add_argument(
 p.add_argument("--feature-set", required=True, choices=SUPPORTED_FEATURE_SETS)
 p.add_argument("--target-column", default=None, help="Override the target column name")
 p.add_argument("--identifier", default=None, help="Run identifier suffix (optional)")
+p.add_argument(
+    "--fine-tuned-reference",
+    choices=[name for name in SUPPORTED_FEATURE_SETS if name.startswith("ft-")],
+    help="Baseline random forests only: compare IDs with this complete fine-tuned "
+    "embedding set, split the shared pool 80/20, and add missing IDs to training only.",
+)
+p.add_argument(
+    "--n-fine-tuning-mols", type=int, default=2000,
+    help="Expected number of molecules absent from --fine-tuned-reference (default: 2000)",
+)
 p.add_argument(
     "--repeats", type=int, default=1, help="Number of independent repeats to run"
 )
@@ -137,6 +148,11 @@ def getAdditionalFeaturesOutDirName(add_feats: dict) -> str:
 args = p.parse_args()
 if args.n_jobs < 1:
     p.error("--n-jobs must be at least 1")
+if args.fine_tuned_reference:
+    if args.model_name != "random_forest" or args.feature_set.startswith("ft-"):
+        p.error("--fine-tuned-reference requires random_forest with baseline features")
+    if args.n_fine_tuning_mols < 1:
+        p.error("--n-fine-tuning-mols must be at least 1")
 
 if args.model_name == "all":
     for selected_model in ("ridge", "svr", "random_forest"):
@@ -157,6 +173,8 @@ in_features = FULL_PATHING["full_features"][task][feat]
 in_targets = FULL_PATHING["targets"][task]
 feature_output_dir = Path(FULL_PATHING["prediction_output_dirs"][task][feat])
 out_dir = feature_output_dir / model_name
+if args.fine_tuned_reference:
+    out_dir = out_dir / "with_fine_tuning_molecules" / args.fine_tuned_reference
 add_feats = args.additional_features
 
 if add_feats is not None and add_feats.get("feature_set") is not None:
@@ -282,6 +300,27 @@ print(f"Aligned shapes → X: {X.shape}, y: {y.shape}")
 data = X.join(y)
 print(f"Full modelling data: {data.shape}")
 
+extra_training_data = data.iloc[:0].copy()
+if args.fine_tuned_reference:
+    reference_path = FULL_PATHING["full_features"][task][args.fine_tuned_reference]
+    reference_ids = loadData(reference_path, index_col="ID", wildcard="*").index
+    data, extra_training_data = partitionFineTuningMolecules(
+        data, reference_ids, args.n_fine_tuning_mols
+    )
+    if extra_training_data[target_col].isna().any():
+        raise ValueError("Fine-tuning molecules must have non-missing target values")
+    pd.DataFrame({"ID": extra_training_data.index}).to_csv(
+        out_dir / "extra_training_ids.csv", index=False
+    )
+    with open(out_dir / "fine_tuning_training_config.json", "w") as f:
+        json.dump({
+            "reference_feature_set": args.fine_tuned_reference,
+            "reference_path": str(reference_path),
+            "n_extra_training_molecules": len(extra_training_data),
+            "n_split_pool_molecules": len(data),
+        }, f, indent=4)
+    print(f"Split pool: {len(data)}; extra training molecules: {len(extra_training_data)}")
+
 # %% ===== Setting up training resamples =====
 
 repeat_perf_records = []
@@ -296,10 +335,9 @@ for repeat_i in range(args.repeats):
     print(f"\nRepeat {repeat_n}/{args.repeats} | seed={repeat_seed}")
 
     # Shuffling Data & making TR/TE split
-    shuffled_data = data.sample(frac=1.0, random_state=repeat_seed)
-    cut = int(0.8 * len(shuffled_data))
-    train_data = shuffled_data.iloc[:cut].copy()
-    test_data = shuffled_data.iloc[cut:].copy()
+    train_data, test_data = splitWithExtraTraining(
+        data, extra_training_data, repeat_seed
+    )
     print(f"Train: {train_data.shape}  Test: {test_data.shape}")
 
     # Saving TR/TE Data
