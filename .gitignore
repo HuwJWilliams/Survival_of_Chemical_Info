@@ -5,8 +5,6 @@ results_pre_3D/
 # Local/tooling directories
 .codex
 # scripts/sandbox/
-*__pycache__/
-*.pyc
 
 # Generated data and artifacts
 *.pkl
@@ -30,3 +28,7 @@ results_pre_3D/
 !run/test/**
 !datasets/test/
 !datasets/test/**
+
+# Ignore Python caches even inside the test fixture directories above.
+__pycache__/
+*.pyc
