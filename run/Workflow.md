@@ -5,14 +5,15 @@
 ```bash
 python run/run_single_prediction.py \
     --model-name random_forest --predict-on bp --feature-set mordred \
-    --fine-tuned-reference ft-random-molformer-dc --n-fine-tuning-mols 2000
+    --fine-tuned-reference ft-random-molformer-dc
 ```
 
 This compares the loaded baseline data IDs with all CSV batches for the selected
-fine-tuned reference for the same property. It sets aside the 2,000 absent IDs,
+fine-tuned reference for the same property. It sets aside all baseline IDs absent
+from that reference, with no required molecule count,
 splits the reference pool 80:20 for each repeat, then adds the absent molecules
 only to training. The reference must be complete: missing batches can invalidate
-the inferred fine-tuning IDs. A count mismatch, duplicate IDs, or missing baseline
+the inferred fine-tuning IDs. Duplicate IDs or missing baseline
 rows stops the run. Use the matching random or scaffold reference for your experiment.
 
 This option supports baseline descriptors and untuned embeddings with

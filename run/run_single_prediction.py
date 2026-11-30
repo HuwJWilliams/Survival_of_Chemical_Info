@@ -63,10 +63,6 @@ p.add_argument(
     "embedding set, split the shared pool 80/20, and add missing IDs to training only.",
 )
 p.add_argument(
-    "--n-fine-tuning-mols", type=int, default=2000,
-    help="Expected number of molecules absent from --fine-tuned-reference (default: 2000)",
-)
-p.add_argument(
     "--repeats", type=int, default=1, help="Number of independent repeats to run"
 )
 p.add_argument(
@@ -151,8 +147,6 @@ if args.n_jobs < 1:
 if args.fine_tuned_reference:
     if args.model_name != "random_forest" or args.feature_set.startswith("ft-"):
         p.error("--fine-tuned-reference requires random_forest with baseline features")
-    if args.n_fine_tuning_mols < 1:
-        p.error("--n-fine-tuning-mols must be at least 1")
 
 if args.model_name == "all":
     for selected_model in ("ridge", "svr", "random_forest"):
@@ -305,7 +299,7 @@ if args.fine_tuned_reference:
     reference_path = FULL_PATHING["full_features"][task][args.fine_tuned_reference]
     reference_ids = loadData(reference_path, index_col="ID", wildcard="*").index
     data, extra_training_data = partitionFineTuningMolecules(
-        data, reference_ids, args.n_fine_tuning_mols
+        data, reference_ids
     )
     if extra_training_data[target_col].isna().any():
         raise ValueError("Fine-tuning molecules must have non-missing target values")
