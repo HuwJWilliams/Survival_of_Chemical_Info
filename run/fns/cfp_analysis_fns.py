@@ -62,13 +62,13 @@ def listCFPExperiments(result_block: dict):
     return sorted(result_block.keys())
 
 
-cfp = listCFPExperiments(
-    FULL_PATHING["prediction_output_dirs"]["cross_feature_predictions"]
-)
-lcfp = listCFPExperiments(
-    FULL_PATHING["prediction_output_dirs"]["lipinski_cross_feature_predictions"]
-)
-unique_exp_names = sorted(set(cfp + lcfp))
+# cfp = listCFPExperiments(
+#     FULL_PATHING["prediction_output_dirs"]["cross_feature_predictions"]
+# )
+# lcfp = listCFPExperiments(
+#     FULL_PATHING["prediction_output_dirs"]["lipinski_cross_feature_predictions"]
+# )
+# unique_exp_names = sorted(set(cfp + lcfp))
 
 
 def formatFeatureName(name: str) -> str:
