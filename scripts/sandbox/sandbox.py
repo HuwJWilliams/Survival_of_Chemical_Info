@@ -14,7 +14,7 @@ run_11 = False  # Mordred group importance across properties
 run_9 = False  # MoeType Pearson r SD across descriptors, excluding LabuteASA
 run_10 = False  # Property prediction comparison plot
 run_12 = False  # Group-balanced Mordred selection across SVR, ridge and fixed-HP RF
-run_13 = False
+run_13 = True
 run_14 = False  # Recalculate external metrics for one saved prediction file
 run_15 = True  # Ridge minus RF Pearson r by Mordred descriptor group
 
@@ -2722,7 +2722,7 @@ if run_13:
             "Full dataset": full_df,
             "Subset": subset_df,
         },
-        n_components=3,
+        n_components=5,
         plot_scatter=True,
         plot_area=False,
         plot_loadings=False,
