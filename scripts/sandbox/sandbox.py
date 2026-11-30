@@ -15,10 +15,108 @@ run_9 = False  # MoeType Pearson r SD across descriptors, excluding LabuteASA
 run_10 = False  # Property prediction comparison plot
 run_12 = False  # Group-balanced Mordred selection across SVR, ridge and fixed-HP RF
 run_13 = False
-run_14 = True  # Recalculate external metrics for one saved prediction file
+run_14 = False  # Recalculate external metrics for one saved prediction file
+run_15 = True  # Ridge minus RF Pearson r by Mordred descriptor group
 
 if any((run_1, run_2, run_3, run_4, run_5, run_6, run_7, run_8, run_11)):
     import matplotlib.pyplot as plt
+
+if run_15:
+    import sys
+    import numpy as np
+    from matplotlib.figure import Figure
+    from matplotlib.backends.backend_agg import FigureCanvasAgg
+
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src" / "datasets"))
+    from group_descriptors import getGroups
+
+    comparison_dir = Path(
+        "/users/yhb18174/TL_project/results/"
+        "lipinski_embeddings_and_descriptor_predictions/pred_mordred_tr_molformer-dc"
+    )
+    experiment_csv = "pred_mordred_tr_molformer-dc.csv"
+
+    def load_pearson_scores(path):
+        frame = pd.read_csv(path, index_col=0)
+        if "task_type" in frame.columns:
+            frame = frame.loc[frame["task_type"] == "regression"]
+        metric = next(
+            (name for name in ("Pearson_r", "r_pearson") if name in frame.columns),
+            None,
+        )
+        if metric is None:
+            raise ValueError(f"No Pearson_r or r_pearson column in {path}")
+        scores = pd.to_numeric(frame[metric], errors="coerce")
+        scores.index = scores.index.map(
+            lambda name: str(name) if str(name).endswith("_mordred")
+            else f"{name}_mordred"
+        )
+        if not scores.index.is_unique:
+            raise ValueError(f"Duplicate descriptor names in {path}")
+        return scores.replace([np.inf, -np.inf], np.nan)
+
+    paired = pd.concat(
+        {
+            "ridge": load_pearson_scores(comparison_dir / "ridge" / experiment_csv),
+            "random_forest": load_pearson_scores(
+                comparison_dir / "random_forest" / experiment_csv
+            ),
+        }, axis=1, join="inner",
+    ).dropna()
+    paired["ridge_minus_rf"] = paired["ridge"] - paired["random_forest"]
+    records = []
+    for group, members in getGroups("mordred").items():
+        group_scores = paired.loc[paired.index.isin(members)]
+        if group_scores.empty:
+            print(f"Omitting {group}: no paired Pearson r scores")
+            continue
+        records.append({
+            "group": group,
+            "n_descriptors": len(group_scores),
+            "ridge_mean_pearson_r": group_scores["ridge"].mean(),
+            "rf_mean_pearson_r": group_scores["random_forest"].mean(),
+            "ridge_minus_rf": group_scores["ridge_minus_rf"].mean(),
+        })
+    if len(records) < 3:
+        raise ValueError("Need at least three matched descriptor groups for the radar")
+    summary = pd.DataFrame(records).set_index("group")
+    output_dir = Path(__file__).resolve().parent
+    output_dir.mkdir(parents=True, exist_ok=True)
+    paired.to_csv(output_dir / "descriptor_pearson_r_difference.csv", index_label="descriptor")
+    summary.to_csv(output_dir / "group_pearson_r_difference.csv")
+
+    angles = np.linspace(0, 2 * np.pi, len(summary), endpoint=False)
+    closed_angles = np.r_[angles, angles[0]]
+    differences = summary["ridge_minus_rf"].to_numpy()
+    limit = max(0.05, float(np.max(np.abs(differences))) * 1.15)
+    # Offset radii to keep all polar coordinates non-negative; labels show signed differences.
+    radius = np.r_[differences, differences[0]] + limit
+    fig = Figure(figsize=(13, 13))
+    FigureCanvasAgg(fig)
+    ax = fig.add_subplot(111, projection="polar")
+    ax.set_theta_offset(np.pi / 2)
+    ax.set_theta_direction(-1)
+    ax.plot(closed_angles, radius, color="tab:blue", marker="o", linewidth=2)
+    circle = np.linspace(0, 2 * np.pi, 361)
+    ax.plot(circle, np.full_like(circle, limit), color="black", linestyle="--",
+            linewidth=1.2, label="Zero difference")
+    ax.set_ylim(0, 2 * limit)
+    ticks = np.linspace(-limit, limit, 5)
+    ax.set_yticks(ticks + limit)
+    ax.set_yticklabels([f"{value:+.3f}" for value in ticks])
+    ax.set_xticks(angles)
+    ax.set_xticklabels(summary.index, fontsize=9)
+    ax.tick_params(axis="x", pad=15)
+    ax.set_title(
+        "MolFormer-DC to Mordred: mean Pearson r difference by group\n"
+        "Ridge minus Random Forest (positive favours Ridge)", pad=40,
+    )
+    ax.legend(loc="upper right", bbox_to_anchor=(1.2, 1.12))
+    for extension in ("png", "pdf"):
+        fig.savefig(output_dir / f"group_pearson_r_difference_radar.{extension}",
+                    dpi=300, bbox_inches="tight")
+    print(summary.to_string())
+    print(f"Compared {len(paired)} paired descriptors. Saved comparison to {output_dir}")
 
 # Try binary descriptors in random order until this many plots succeed.
 ROC_PLOT_COUNT = 5
