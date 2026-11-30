@@ -16,7 +16,7 @@ run_10 = False  # Property prediction comparison plot
 run_12 = False  # Group-balanced Mordred selection across SVR, ridge and fixed-HP RF
 run_13 = True
 run_14 = False  # Recalculate external metrics for one saved prediction file
-run_15 = True  # Ridge minus RF Pearson r by Mordred descriptor group
+run_15 = False  # Ridge minus RF Pearson r by Mordred descriptor group
 
 if any((run_1, run_2, run_3, run_4, run_5, run_6, run_7, run_8, run_11)):
     import matplotlib.pyplot as plt
