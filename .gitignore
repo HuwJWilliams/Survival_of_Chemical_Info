@@ -5,7 +5,7 @@ results_pre_3D/
 # Local/tooling directories
 .codex
 # scripts/sandbox/
-__pycache__/
+*__pycache__/
 *.pyc
 
 # Generated data and artifacts
