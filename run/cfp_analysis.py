@@ -26,16 +26,7 @@ RESULTS_DIR = FULL_PATHING["imp_dirs"]["results_dir"]
 sys.path.insert(0, str(SRC_DIR / "datasets"))
 
 # %% ===== Setting Up The Visualisation Class  =====
-cfp = listCFPExperiments(
-    FULL_PATHING["prediction_output_dirs"]["cross_feature_predictions"]
-)
-lcfp = listCFPExperiments(
-    FULL_PATHING["prediction_output_dirs"]["lipinski_cross_feature_predictions"]
-)
-unique_exp_names = sorted(set(cfp + lcfp))
-
-
-# %% ===== Argument Parsing =====
+# # %% ===== Argument Parsing =====
 parser = argparse.ArgumentParser(description="Generating cross-feature analysis")
 
 parser.add_argument(
