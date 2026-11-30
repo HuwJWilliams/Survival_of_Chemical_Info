@@ -51,9 +51,15 @@ if run_15:
             lambda name: str(name) if str(name).endswith("_mordred")
             else f"{name}_mordred"
         )
+        scores = scores.replace([np.inf, -np.inf], np.nan)
         if not scores.index.is_unique:
-            raise ValueError(f"Duplicate descriptor names in {path}")
-        return scores.replace([np.inf, -np.inf], np.nan)
+            duplicate_rows = int(scores.index.duplicated().sum())
+            print(
+                f"{path}: averaging Pearson r per descriptor "
+                f"({duplicate_rows} additional duplicate rows)"
+            )
+            scores = scores.groupby(level=0, sort=False).mean()
+        return scores
 
     paired = pd.concat(
         {
