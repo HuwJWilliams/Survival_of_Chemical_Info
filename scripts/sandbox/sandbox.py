@@ -59,7 +59,10 @@ if run_15:
         {
             "ridge": load_pearson_scores(comparison_dir / "ridge" / experiment_csv),
             "random_forest": load_pearson_scores(
-                comparison_dir / "random_forest" / experiment_csv
+                Path("/users/yhb18174/TL_project/results/"
+                     "lipinski_embeddings_and_descriptor_predictions/rf_fixed_hp/"
+                     "random_forest/pred_mordred_tr_molformer-dc/random_forest/")
+                / experiment_csv
             ),
         }, axis=1, join="inner",
     ).dropna()
