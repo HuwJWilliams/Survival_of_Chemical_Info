@@ -207,6 +207,16 @@ outlier filtering still occurs later, so final model populations may differ.
 Use a fresh results location when changing the molecule pool rather than resuming
 old results with `--skip-existing`.
 
+If IDs were not saved, use `--reference-feature-set maccs --trimmed-data-size N`
+instead of `--reference-ids` to reconstruct the selection from a MACCS run.
+This loads and cleans MACCS using the same property/Lipinski settings, intersects
+its IDs with the current target in MACCS order, and applies the original seed-42
+shuffle and size limit. Only then are those IDs applied to the actual training
+features. Missing selected IDs cause an error rather than changing the sample.
+To reproduce an earlier run, use the same target, size, property/Lipinski settings,
+and unchanged source data and row ordering. This recreates the initial molecule
+pool, not necessarily the later train/test splits unless their random seed also matches.
+
 #### Note:
 There are more arguments for optimisation parameters which can be found in the `generate_features.py` script, or by using:
 ```bash

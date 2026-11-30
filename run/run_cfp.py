@@ -145,10 +145,16 @@ parser.add_argument(
 parser.add_argument(
     "--trimmed-data-size", default=None, type=int, help="Final size of data"
 )
-parser.add_argument(
+reference_group = parser.add_mutually_exclusive_group()
+reference_group.add_argument(
     "--reference-ids", type=Path,
     help="CSV with an ID column defining the molecule pool before size trimming. "
     "Every ID must exist in both input features and targets.",
+)
+reference_group.add_argument(
+    "--reference-feature-set", choices=SUPPORTED_FEATURE_SETS,
+    help="Recreate selection using this input feature set and the current target "
+    "(e.g. maccs), then apply those selected IDs to the actual training features.",
 )
 
 args = parser.parse_args()
@@ -257,12 +263,36 @@ if args.reference_ids is not None:
     print(f"Reference molecule pool: {len(train_df)} ({args.reference_ids})")
 
 common_idx = train_df.index.intersection(target_df.index)
+if args.reference_feature_set is not None:
+    reference_df = (
+        train_df if args.reference_feature_set == train else
+        loadAndCleanData(args.reference_feature_set, full_feats=full_feats,
+                         correlation_threshold=None)
+    )
+    if not reference_df.index.is_unique or not target_df.index.is_unique:
+        raise ValueError("Reference and target molecule IDs must be unique")
+    # Reproduce the reference experiment's pool and ordering BEFORE sampling.
+    # Intersecting with the actual training features here would change the sample.
+    common_idx = reference_df.index.intersection(target_df.index)
+    print(f"Reference selection: {args.reference_feature_set} -> {target}; "
+          f"pool size: {len(common_idx)}")
 
 if args.trimmed_data_size is not None:
     # Shuffle the shared IDs, then keep the first N, so both frames get the same rows
     rng = np.random.default_rng(42)
     shuffled_idx = rng.permutation(common_idx.to_numpy())
     common_idx = pd.Index(shuffled_idx[: args.trimmed_data_size], name=common_idx.name)
+if args.reference_feature_set is not None:
+    if not train_df.index.is_unique:
+        raise ValueError("Input molecule IDs must be unique")
+    missing_ids = common_idx.difference(train_df.index)
+    if len(missing_ids):
+        raise ValueError(
+            f"{len(missing_ids)} selected reference molecules are missing from "
+            f"{train}. Cannot reproduce the same molecule selection."
+        )
+    if common_idx.empty:
+        raise ValueError("Reference selection contains no shared molecules")
 train_df, target_df = train_df.loc[common_idx], target_df.loc[common_idx]
 pd.DataFrame({"ID": common_idx}).to_csv(save_path / "selected_ids.csv", index=False)
 
