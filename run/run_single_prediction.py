@@ -118,12 +118,15 @@ def getAdditionalFeaturesOutDirName(add_feats: dict) -> str:
     feature_set = safe_path_label(add_feats["feature_set"])
     individual_feats = add_feats.get("individual_features", [])
     feat_groups = add_feats.get("feature_group", [])
+    excluded_groups = add_feats.get("exclude_feature_group", [])
 
     if isinstance(individual_feats, str):
         individual_feats = [individual_feats]
 
     if isinstance(feat_groups, str):
         feat_groups = [feat_groups]
+    if isinstance(excluded_groups, str):
+        excluded_groups = [excluded_groups]
 
     out_dir_parts = [feature_set]
 
@@ -136,6 +139,12 @@ def getAdditionalFeaturesOutDirName(add_feats: dict) -> str:
         out_dir_parts.append(
             "features-"
             + "-".join(safe_path_label(feature) for feature in individual_feats)
+        )
+
+    if excluded_groups:
+        out_dir_parts.append(
+            "exclude-groups-"
+            + "-".join(safe_path_label(group) for group in excluded_groups)
         )
 
     return "__".join(out_dir_parts)
