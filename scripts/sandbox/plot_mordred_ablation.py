@@ -18,7 +18,8 @@ def load_metrics(path, split):
     with path.open(encoding="utf-8") as handle:
         data = json.load(handle)
     return {
-        key: value for key, value in data.get(split, {}).get("mean", {}).items()
+        key: value
+        for key, value in data.get(split, {}).get("mean", {}).items()
         if isinstance(value, (int, float)) and math.isfinite(value)
     }
 
@@ -26,26 +27,42 @@ def load_metrics(path, split):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
-        "--results-dir", type=Path,
+        "--results-dir",
+        type=Path,
         default=Path(__file__).resolve().parents[2] / "results",
         help="Results directory (default: project results/)",
     )
-    parser.add_argument("--output-dir", type=Path, default=Path(__file__).parent / "mordred_ablation_plots")
+    parser.add_argument(
+        "--output-dir",
+        type=Path,
+        default=Path(__file__).parent / "mordred_ablation_plots",
+    )
     parser.add_argument("--split", choices=("external", "internal"), default="external")
-    parser.add_argument("--metric", default="r2", help="Performance metric to plot (default: r2)")
+    parser.add_argument(
+        "--metric", default="r2", help="Performance metric to plot (default: r2)"
+    )
     args = parser.parse_args()
     if not args.results_dir.is_dir():
         parser.error(f"Results directory does not exist: {args.results_dir}")
     by_property = {}
     ablation_names = set()
-    for full_path in sorted(args.results_dir.glob("*_predictions/mordred/random_forest/random_forest_performance.json")):
+    for full_path in sorted(
+        args.results_dir.glob(
+            "*_predictions/mordred/random_forest/random_forest_performance.json"
+        )
+    ):
         rf_dir = full_path.parent
-        ablations = sorted(rf_dir.glob("additional_features/mordred__exclude-groups-*/random_forest_performance.json"))
+        ablations = sorted(
+            rf_dir.glob(
+                "additional_features/mordred__exclude-groups-*/random_forest_performance.json"
+            )
+        )
         if not ablations:
             print(f"Skipping {rf_dir}: no group ablations")
             continue
         runs = [("Full Mordred", full_path)] + [
-            (path.parent.name.removeprefix("mordred__exclude-groups-"), path) for path in ablations
+            (path.parent.name.removeprefix("mordred__exclude-groups-"), path)
+            for path in ablations
         ]
         endpoint = rf_dir.parents[1].name.removesuffix("_predictions")
         by_property[endpoint] = {}
@@ -56,7 +73,9 @@ def main():
                 if label != "Full Mordred":
                     ablation_names.add(label)
         if "Full Mordred" not in by_property[endpoint]:
-            print(f"Skipping {endpoint}: missing {args.split} {args.metric} for full Mordred")
+            print(
+                f"Skipping {endpoint}: missing {args.split} {args.metric} for full Mordred"
+            )
             del by_property[endpoint]
     if not by_property:
         parser.exit(1, f"No comparable {args.split} {args.metric} results found\n")
@@ -70,7 +89,9 @@ def main():
         ax.bar(positions, heights, width=width, label=label)
     ax.set_xticks(range(len(properties)), properties, rotation=45, ha="right")
     ax.set_ylabel(args.metric)
-    ax.set_title(f"Mordred group ablation: {args.split} {args.metric} (mean across repeats)")
+    ax.set_title(
+        f"Mordred group ablation: {args.split} {args.metric} (mean across repeats)"
+    )
     ax.legend(title="Removed group", bbox_to_anchor=(1.02, 1), loc="upper left")
     ax.grid(axis="y", alpha=0.2)
     fig.tight_layout()
