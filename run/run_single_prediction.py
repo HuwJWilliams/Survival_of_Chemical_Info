@@ -211,6 +211,30 @@ print(f"Target column: {target_col}")
 
 X = loadData(in_features, index_col="ID", wildcard="*")
 
+if add_feats is not None and add_feats.get("feature_set") == feat:
+    excluded_groups = add_feats.get("exclude_feature_group", [])
+    if isinstance(excluded_groups, str):
+        excluded_groups = [excluded_groups]
+    if excluded_groups:
+        groups = getGroups(feat)
+        excluded_columns = set()
+        for group in excluded_groups:
+            if group not in groups:
+                raise SystemExit(f"Unknown {feat} descriptor group: {group}")
+            excluded_columns.update(groups[group])
+        removed = X.columns.intersection(excluded_columns)
+        if len(removed) == 0:
+            raise SystemExit(f"No columns from {excluded_groups} found in base {feat} features")
+        X = X.drop(columns=removed)
+        print(f"Excluded {len(removed)} base {feat} descriptors from {excluded_groups}")
+
+if add_feats is not None and add_feats.get("feature_set") is not None:
+    # An exclusion-only request against the base set needs no second copy of it.
+    if add_feats["feature_set"] == feat and not (
+        add_feats.get("feature_group") or add_feats.get("individual_features")
+    ):
+        add_feats = None
+
 if add_feats is not None and add_feats.get("feature_set") is not None:
     add_feature_path = FULL_PATHING["full_features"][task][add_feats["feature_set"]]
 
