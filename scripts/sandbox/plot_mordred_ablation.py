@@ -29,7 +29,7 @@ def main():
     parser.add_argument(
         "--results-dir",
         type=Path,
-        default=Path(__file__).resolve().parents[1] / "results",
+        default=Path(__file__).resolve().parents[2] / "results",
         help="Results directory (default: project results/)",
     )
     parser.add_argument(
@@ -46,11 +46,12 @@ def main():
         parser.error(f"Results directory does not exist: {args.results_dir}")
     by_property = {}
     ablation_names = set()
-    for full_path in sorted(
-        args.results_dir.glob(
-            "*_predictions/mordred/random_forest/random_forest_performance.json"
-        )
-    ):
+    full_paths = sorted(args.results_dir.glob(
+        "*_predictions/mordred/random_forest/random_forest_performance.json"
+    ))
+    if not full_paths:
+        parser.exit(1, f"No full Mordred RF performance files found under {args.results_dir}\n")
+    for full_path in full_paths:
         rf_dir = full_path.parent
         ablations = sorted(
             rf_dir.glob(
