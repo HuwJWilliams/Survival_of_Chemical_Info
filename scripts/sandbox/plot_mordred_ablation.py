@@ -39,18 +39,20 @@ def main():
     )
     parser.add_argument("--split", choices=("external", "internal"), default="external")
     parser.add_argument(
-        "--metric", default="r2", help="Performance metric to plot (default: r2)"
+        "--metric", default="pearson_r", help="Performance metric to plot (default: r2)"
     )
     args = parser.parse_args()
     if not args.results_dir.is_dir():
         parser.error(f"Results directory does not exist: {args.results_dir}")
     by_property = {}
     ablation_names = set()
-    full_paths = sorted(args.results_dir.glob(
-        "*_predictions/mordred/random_forest/random_forest_performance.json"
-    ))
+    full_paths = sorted(
+        args.results_dir.glob("*_predictions/mordred/random_forest/rf_performance.json")
+    )
     if not full_paths:
-        parser.exit(1, f"No full Mordred RF performance files found under {args.results_dir}\n")
+        parser.exit(
+            1, f"No full Mordred RF performance files found under {args.results_dir}\n"
+        )
     for full_path in full_paths:
         rf_dir = full_path.parent
         ablations = sorted(
