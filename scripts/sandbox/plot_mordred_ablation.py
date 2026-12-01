@@ -29,7 +29,7 @@ def main():
     parser.add_argument(
         "--results-dir",
         type=Path,
-        default=Path(__file__).resolve().parents[2] / "results",
+        default=Path(__file__).resolve().parents[1] / "results",
         help="Results directory (default: project results/)",
     )
     parser.add_argument(
