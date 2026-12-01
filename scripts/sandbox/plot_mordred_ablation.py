@@ -104,6 +104,33 @@ def main():
     plt.close(fig)
     print(f"Saved grouped plot for {len(properties)} properties to {output}")
 
+    difference_labels = sorted(ablation_names)
+    if difference_labels:
+        width = 0.8 / len(difference_labels)
+        fig, ax = plt.subplots(figsize=(max(12, len(properties) * 1.5), 7))
+        for index, label in enumerate(difference_labels):
+            positions = [
+                i - 0.4 + width * (index + 0.5)
+                for i in range(len(properties))
+            ]
+            differences = [
+                by_property[prop]["Full Mordred"] - by_property[prop][label]
+                if label in by_property[prop] else float("nan")
+                for prop in properties
+            ]
+            ax.bar(positions, differences, width=width, label=label)
+        ax.axhline(0, color="black", linewidth=0.8)
+        ax.set_xticks(range(len(properties)), properties, rotation=45, ha="right")
+        ax.set_ylabel(f"Full Mordred − excluded group ({args.metric})")
+        ax.set_title(f"Effect of removing Mordred groups: {args.split} {args.metric}")
+        ax.legend(title="Removed group", bbox_to_anchor=(1.02, 1), loc="upper left")
+        ax.grid(axis="y", alpha=0.2)
+        fig.tight_layout()
+        difference_output = args.output_dir / f"{args.split}_{args.metric}_difference_by_property.png"
+        fig.savefig(difference_output, dpi=180, bbox_inches="tight")
+        plt.close(fig)
+        print(f"Saved difference plot to {difference_output}")
+
 
 if __name__ == "__main__":
     main()
