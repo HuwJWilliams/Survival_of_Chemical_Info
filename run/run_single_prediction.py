@@ -216,6 +216,7 @@ if add_feats is not None and add_feats.get("feature_set") == feat:
     if isinstance(excluded_groups, str):
         excluded_groups = [excluded_groups]
     if excluded_groups:
+        total_base_descriptors = X.shape[1]
         groups = getGroups(feat)
         excluded_columns = set()
         for group in excluded_groups:
@@ -226,7 +227,11 @@ if add_feats is not None and add_feats.get("feature_set") == feat:
         if len(removed) == 0:
             raise SystemExit(f"No columns from {excluded_groups} found in base {feat} features")
         X = X.drop(columns=removed)
-        print(f"Excluded {len(removed)} base {feat} descriptors from {excluded_groups}")
+        print(
+            f"Ablation {excluded_groups}: removed {len(removed)} of "
+            f"{total_base_descriptors} base {feat} descriptors; "
+            f"{X.shape[1]} remain before feature cleaning"
+        )
 
 if add_feats is not None and add_feats.get("feature_set") is not None:
     # An exclusion-only request against the base set needs no second copy of it.
@@ -317,6 +322,7 @@ print(
 print(f"  Dropped constant cols: {len(clean_report['dropped_constant_cols'])}")
 print(f"  Median-imputed cols: {len(clean_report['median_imputed_cols'])}")
 print(f"  Dropped correlated cols: {len(clean_report['dropped_correlated_cols'])}")
+print(f"  Descriptors remaining after cleaning: {X.shape[1]}")
 
 y_df = pd.read_csv(in_targets, index_col="ID")
 if target_col not in y_df.columns:
