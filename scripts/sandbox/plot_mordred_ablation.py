@@ -39,7 +39,7 @@ def main():
     )
     parser.add_argument("--split", choices=("external", "internal"), default="external")
     parser.add_argument(
-        "--metric", default="pearson_r", help="Performance metric to plot (default: r2)"
+        "--metric", default="r_pearson", help="Performance metric to plot (default: r2)"
     )
     args = parser.parse_args()
     if not args.results_dir.is_dir():
