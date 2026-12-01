@@ -32,10 +32,12 @@ def main():
     )
     parser.add_argument("--output-dir", type=Path, default=Path(__file__).parent / "mordred_ablation_plots")
     parser.add_argument("--split", choices=("external", "internal"), default="external")
+    parser.add_argument("--metric", default="r2", help="Performance metric to plot (default: r2)")
     args = parser.parse_args()
     if not args.results_dir.is_dir():
         parser.error(f"Results directory does not exist: {args.results_dir}")
-    made = 0
+    by_property = {}
+    ablation_names = set()
     for full_path in sorted(args.results_dir.glob("*_predictions/mordred/random_forest/random_forest_performance.json")):
         rf_dir = full_path.parent
         ablations = sorted(rf_dir.glob("additional_features/mordred__exclude-groups-*/random_forest_performance.json"))
@@ -45,30 +47,38 @@ def main():
         runs = [("Full Mordred", full_path)] + [
             (path.parent.name.removeprefix("mordred__exclude-groups-"), path) for path in ablations
         ]
-        metrics = [(label, load_metrics(path, args.split)) for label, path in runs]
-        names = sorted(set().union(*(values.keys() for _, values in metrics)))
-        if not names:
-            print(f"Skipping {rf_dir}: no {args.split} mean metrics")
-            continue
         endpoint = rf_dir.parents[1].name.removesuffix("_predictions")
-        destination = args.output_dir / endpoint
-        destination.mkdir(parents=True, exist_ok=True)
-        labels = [label for label, _ in metrics]
-        for metric in names:
-            values = [data.get(metric, float("nan")) for _, data in metrics]
-            fig, ax = plt.subplots(figsize=(max(8, len(labels) * 0.7), 5))
-            ax.bar(range(len(labels)), values, color=["#252f6b"] + ["#5aa6a0"] * (len(labels) - 1))
-            ax.axhline(values[0], color="#252f6b", linestyle="--", linewidth=1)
-            ax.set_xticks(range(len(labels)), labels, rotation=45, ha="right")
-            ax.set_ylabel(metric)
-            ax.set_title(f"{endpoint}: {args.split} {metric} (mean across repeats)")
-            ax.grid(axis="y", alpha=0.2)
-            fig.tight_layout()
-            fig.savefig(destination / f"{args.split}_{metric}.png", dpi=180)
-            plt.close(fig)
-            made += 1
-        print(f"{endpoint}: plotted {len(ablations)} ablations, {len(names)} metrics")
-    print(f"Saved {made} plots under {args.output_dir}")
+        by_property[endpoint] = {}
+        for label, path in runs:
+            value = load_metrics(path, args.split).get(args.metric)
+            if value is not None:
+                by_property[endpoint][label] = value
+                if label != "Full Mordred":
+                    ablation_names.add(label)
+        if "Full Mordred" not in by_property[endpoint]:
+            print(f"Skipping {endpoint}: missing {args.split} {args.metric} for full Mordred")
+            del by_property[endpoint]
+    if not by_property:
+        parser.exit(1, f"No comparable {args.split} {args.metric} results found\n")
+    properties = sorted(by_property)
+    labels = ["Full Mordred", *sorted(ablation_names)]
+    width = 0.8 / len(labels)
+    fig, ax = plt.subplots(figsize=(max(12, len(properties) * 1.5), 7))
+    for index, label in enumerate(labels):
+        positions = [i - 0.4 + width * (index + 0.5) for i in range(len(properties))]
+        heights = [by_property[prop].get(label, float("nan")) for prop in properties]
+        ax.bar(positions, heights, width=width, label=label)
+    ax.set_xticks(range(len(properties)), properties, rotation=45, ha="right")
+    ax.set_ylabel(args.metric)
+    ax.set_title(f"Mordred group ablation: {args.split} {args.metric} (mean across repeats)")
+    ax.legend(title="Removed group", bbox_to_anchor=(1.02, 1), loc="upper left")
+    ax.grid(axis="y", alpha=0.2)
+    fig.tight_layout()
+    args.output_dir.mkdir(parents=True, exist_ok=True)
+    output = args.output_dir / f"{args.split}_{args.metric}_by_property.png"
+    fig.savefig(output, dpi=180, bbox_inches="tight")
+    plt.close(fig)
+    print(f"Saved grouped plot for {len(properties)} properties to {output}")
 
 
 if __name__ == "__main__":
