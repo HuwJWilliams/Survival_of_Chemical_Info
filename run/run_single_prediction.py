@@ -237,6 +237,16 @@ if add_feats is not None and add_feats.get("feature_set") is not None:
     if not selected_additional_feats:
         selected_additional_feats = additional_feats_df.columns.tolist()
 
+    excluded_groups = add_feats.get("exclude_feature_group", [])
+    if isinstance(excluded_groups, str):
+        excluded_groups = [excluded_groups]
+    excluded_features = set()
+    for group in excluded_groups:
+        excluded_features.update(getGroups(add_feats["feature_set"])[group])
+    selected_additional_feats = [
+        feature for feature in selected_additional_feats if feature not in excluded_features
+    ]
+
     selected_additional_feats = list(dict.fromkeys(selected_additional_feats))
     missing_additional_feats = [
         feature

@@ -380,6 +380,11 @@ Argument to include features from other sets when training the RF model. Can be 
 }
 ```
 
+Use `"exclude_feature_group"` to remove groups from the selected additional
+set. For example, `{"feature_set":"mordred","exclude_feature_group":["Autocorrelation","MoRSE"]}`
+adds Mordred descriptors except those two groups. It also works alongside
+`feature_group` and `individual_features`.
+
 #### Example Call
 ```bash
 python run_single_prediction.py \
