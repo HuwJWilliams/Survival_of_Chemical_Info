@@ -1,6 +1,6 @@
 """Compare full Mordred RF performance with descriptor-group ablations.
 
-Run: python scripts/sandbox/plot_mordred_ablation.py --results-dir /users/yhb18174/TL_project/results
+Run: python scripts/sandbox/plot_mordred_ablation.py
 """
 
 import argparse
@@ -25,7 +25,11 @@ def load_metrics(path, split):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--results-dir", type=Path, required=True)
+    parser.add_argument(
+        "--results-dir", type=Path,
+        default=Path(__file__).resolve().parents[2] / "results",
+        help="Results directory (default: project results/)",
+    )
     parser.add_argument("--output-dir", type=Path, default=Path(__file__).parent / "mordred_ablation_plots")
     parser.add_argument("--split", choices=("external", "internal"), default="external")
     args = parser.parse_args()
