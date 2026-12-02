@@ -55,8 +55,6 @@ def main():
     group_prefix = "mordred__exclude-groups-" if mode == "remove" else "mordred__groups-"
     group_label = "Removed group" if mode == "remove" else "Added group"
     baseline_label = "Full Mordred" if feature_set == "mordred" else feature_set
-    if mode == "remove" and feature_set != "mordred":
-        baseline_label += " + full Mordred"
     output_prefix = f"{feature_set}_{mode}_{args.split}_{args.metric}"
     if not args.results_dir.is_dir():
         parser.error(f"Results directory does not exist: {args.results_dir}")
@@ -69,8 +67,6 @@ def main():
         )
     for rf_dir in rf_dirs:
         baseline_dir = rf_dir
-        if mode == "remove" and feature_set != "mordred":
-            baseline_dir = rf_dir / "additional_features" / "mordred"
         full_path = baseline_dir / "rf_performance.json"
         if not full_path.is_file():
             full_path = baseline_dir / "random_forest_performance.json"

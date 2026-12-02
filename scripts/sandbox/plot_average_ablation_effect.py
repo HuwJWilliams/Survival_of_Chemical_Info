@@ -26,8 +26,6 @@ def collect_effects(results_dir, feature_set, mode, split, metric):
     prefix = "mordred__groups-" if mode == "add" else "mordred__exclude-groups-"
     for rf_dir in sorted(results_dir.glob(f"*_predictions/{feature_set}/random_forest")):
         baseline_dir = rf_dir
-        if mode == "remove" and feature_set != "mordred":
-            baseline_dir = rf_dir / "additional_features" / "mordred"
         baseline_path = performance_path(baseline_dir, baseline=True)
         if baseline_path is None:
             print(f"Skipping {mode}: missing baseline in {baseline_dir}")
@@ -93,7 +91,7 @@ def plot_effects(rows, output_dir, split, metric, feature_set):
         ax.set_yticks(range(len(groups)), [f"{g} (n={len(grouped[g])})" for g in groups])
         ax.axvline(0, color="black", linewidth=0.8)
         ax.set_xlabel(f"Change in {metric}: ablation minus baseline")
-        baseline_label = "base model" if mode == "add" else "model with full Mordred"
+        baseline_label = "Full Mordred" if feature_set == "mordred" else feature_set
         ax.set_title(f"{'Adding' if mode == 'add' else 'Removing'} one group\nBaseline: {baseline_label}")
         ax.grid(axis="x", alpha=0.2)
     fig.suptitle(f"{feature_set}: {split} effects across properties\n"
