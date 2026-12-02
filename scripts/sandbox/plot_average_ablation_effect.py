@@ -10,8 +10,11 @@ from plot_mordred_ablation import load_metrics
 import matplotlib.pyplot as plt
 
 
-def performance_path(folder):
-    for name in ("random_forest_performance.json", "rf_performance.json"):
+def performance_path(folder, baseline=False):
+    names = ("rf_performance.json", "random_forest_performance.json") if baseline else (
+        "random_forest_performance.json", "rf_performance.json"
+    )
+    for name in names:
         path = folder / name
         if path.is_file():
             return path
@@ -25,7 +28,7 @@ def collect_effects(results_dir, feature_set, mode, split, metric):
         baseline_dir = rf_dir
         if mode == "remove" and feature_set != "mordred":
             baseline_dir = rf_dir / "additional_features" / "mordred"
-        baseline_path = performance_path(baseline_dir)
+        baseline_path = performance_path(baseline_dir, baseline=True)
         if baseline_path is None:
             print(f"Skipping {mode}: missing baseline in {baseline_dir}")
             continue

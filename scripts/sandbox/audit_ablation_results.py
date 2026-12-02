@@ -36,9 +36,11 @@ def audit(rf_dir):
     runs = [rf_dir, *sorted((rf_dir / "additional_features").glob("mordred*"))]
     for run in runs:
         label = "baseline" if run == rf_dir else run.name
-        performance = run / "random_forest_performance.json"
+        performance = run / ("rf_performance.json" if run == rf_dir else "random_forest_performance.json")
+        if run == rf_dir and not performance.exists():
+            performance = run / "random_forest_performance.json"
         if not performance.exists():
-            print(f"  {label}: no current performance JSON")
+            print(f"  {label}: no performance JSON found")
             continue
         data = json.loads(performance.read_text(encoding="utf-8"))
         means = data.get("external", {}).get("mean")

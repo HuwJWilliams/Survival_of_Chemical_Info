@@ -303,9 +303,21 @@ if add_feats is not None and add_feats.get("feature_set") is not None:
         f"add_{add_feats['feature_set']}_"
     )
 
+    unmatched_ids = X.index.difference(additional_feats_df.index)
+    print(
+        f"Additional-feature ID coverage: "
+        f"{int(X.index.isin(additional_feats_df.index).sum())}/{len(X)} rows matched"
+    )
+    if len(unmatched_ids):
+        print(
+            f"WARNING: {len(unmatched_ids)} IDs have no additional-feature row. "
+            f"Examples: {unmatched_ids[:10].tolist()}. "
+            "With --max-nan-frac 0, this drops every added descriptor."
+        )
     X = X.join(additional_feats_df, how="left")
     print(f"Added additional features: {len(selected_additional_feats)}")
 
+features_before_cleaning = X.columns.tolist()
 X, clean_report = cleanFeatureDF(
     X,
     max_nan_fraction=max_nan_frac,
@@ -323,6 +335,23 @@ print(f"  Dropped constant cols: {len(clean_report['dropped_constant_cols'])}")
 print(f"  Median-imputed cols: {len(clean_report['median_imputed_cols'])}")
 print(f"  Dropped correlated cols: {len(clean_report['dropped_correlated_cols'])}")
 print(f"  Descriptors remaining after cleaning: {X.shape[1]}")
+
+additional_before = [name for name in features_before_cleaning if name.startswith("add_")]
+additional_after = [name for name in X.columns if name.startswith("add_")]
+if additional_before:
+    print(f"  Additional descriptors retained: {len(additional_after)}/{len(additional_before)}")
+    if not additional_after:
+        print("WARNING: All additional descriptors were removed; training uses base features only.")
+
+with open(out_dir / "feature_cleaning_report.json", "w") as handle:
+    json.dump({
+        "max_nan_fraction": max_nan_frac,
+        "correlation_threshold": corr_threshold,
+        "features_before_cleaning": features_before_cleaning,
+        "retained_features": X.columns.tolist(),
+        "additional_features_retained": additional_after,
+        **clean_report,
+    }, handle, indent=4)
 
 y_df = pd.read_csv(in_targets, index_col="ID")
 if target_col not in y_df.columns:
