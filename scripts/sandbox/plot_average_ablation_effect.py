@@ -1,10 +1,10 @@
-"""Plot equal-weight, paired descriptor-group effects across properties."""
+"""Boxplots of paired descriptor-group effects across properties."""
 
 import argparse
 import csv
 import json
 from pathlib import Path
-from statistics import mean, stdev
+from statistics import mean, median, stdev
 
 from plot_mordred_ablation import load_metrics
 import matplotlib.pyplot as plt
@@ -73,18 +73,19 @@ def plot_effects(rows, output_dir, split, metric, feature_set):
         for row in rows:
             if row["mode"] == mode:
                 grouped.setdefault(row["group"], []).append(row["delta"])
-        groups = sorted(grouped, key=lambda g: mean(grouped[g]))
-        averages = [mean(grouped[g]) for g in groups]
-        ax.barh(range(len(groups)), averages,
-                color=["#397bb5" if v >= 0 else "#d98b45" for v in averages])
-        for index, group in enumerate(groups):
+        groups = sorted(grouped, key=lambda g: median(grouped[g]))
+        ax.boxplot(
+            [grouped[g] for g in groups],
+            positions=list(range(len(groups))),
+            vert=False, patch_artist=True, widths=0.6,
+            boxprops={"facecolor": "#bdd7ee"},
+            medianprops={"color": "#17365d", "linewidth": 1.5},
+        )
+        for group in groups:
             values = grouped[group]
-            offsets = [0 if len(values) == 1 else -0.17 + 0.34 * i / (len(values) - 1)
-                       for i in range(len(values))]
-            ax.scatter(values, [index + offset for offset in offsets],
-                       color="black", s=18, alpha=0.6, zorder=3)
             summaries.append({"mode": mode, "group": group, "n_properties": len(values),
                               "mean_delta": mean(values),
+                              "median_delta": median(values),
                               "sd_across_properties": stdev(values) if len(values) > 1 else ""})
         ax.set_yticks(range(len(groups)), [f"{g} (n={len(grouped[g])})" for g in groups])
         ax.axvline(0, color="black", linewidth=0.8)
@@ -93,9 +94,9 @@ def plot_effects(rows, output_dir, split, metric, feature_set):
         ax.set_title(f"{'Adding' if mode == 'add' else 'Removing'} one group\nBaseline: {baseline_label}")
         ax.grid(axis="x", alpha=0.2)
     fig.suptitle(f"{feature_set}: {split} effects across properties\n"
-                 "Bars: equal-weight property means; dots: individual property changes")
+                 "Boxes: interquartile range; line: median; whiskers: 1.5 IQR")
     fig.tight_layout()
-    stem = output_dir / f"{feature_set}_{split}_{metric}_average_group_effect"
+    stem = output_dir / f"{feature_set}_{split}_{metric}_group_effect_boxplot"
     fig.savefig(stem.with_suffix(".png"), dpi=180, bbox_inches="tight")
     plt.close(fig)
     for suffix, records in (("_summary.csv", summaries), ("_by_property.csv", rows)):
