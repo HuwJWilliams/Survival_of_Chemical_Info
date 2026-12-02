@@ -41,9 +41,14 @@ from group_descriptors import getGroups
 from fns.single_prediction_fns import (
     matchAdditionalFeatureIDs, partitionFineTuningMolecules, splitWithExtraTraining,
 )
+from fns.prediction_completion import completedPredictionRun
 
 # %% ===== Argument Parsing =====
 p = argparse.ArgumentParser()
+p.add_argument(
+    "--force", action="store_true",
+    help="Retrain even when at least three complete repeats and results already exist",
+)
 
 p.add_argument(
     "--model-name",
@@ -153,6 +158,8 @@ def getAdditionalFeaturesOutDirName(add_feats: dict) -> str:
 
 
 args = p.parse_args()
+if args.repeats < 1:
+    p.error("--repeats must be at least 1")
 if args.n_jobs < 1:
     p.error("--n-jobs must be at least 1")
 if args.fine_tuned_reference:
@@ -186,6 +193,16 @@ if add_feats is not None and add_feats.get("feature_set") is not None:
     additional_features_out_dir = getAdditionalFeaturesOutDirName(add_feats)
     out_dir = out_dir / "additional_features" / additional_features_out_dir
     identifier = f"{identifier}_plus_{additional_features_out_dir}"
+
+if not args.force and completedPredictionRun(
+    out_dir, model_name, target_col, args.repeats, args.base_seed
+):
+    print(
+        f"SKIPPED: {task} / {feat} / {model_name}: "
+        f"at least {max(3, args.repeats)} complete repeats and results exist in {out_dir}. "
+        "Use --force to retrain."
+    )
+    sys.exit(0)
 
 out_dir.mkdir(parents=True, exist_ok=True)
 

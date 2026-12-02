@@ -144,7 +144,6 @@ def main():
             ax.bar(positions, differences, width=width, label=label)
         ax.axhline(0, color="black", linewidth=0.8)
         ax.set_xticks(range(len(properties)), properties, rotation=45, ha="right")
-        ax.set_ylabel(f"Full Mordred − excluded group ({args.metric})")
         ax.set_ylabel(
             f"Baseline minus excluded-group model ({args.metric})" if mode == "remove"
             else f"Added-group model minus baseline ({args.metric})"
