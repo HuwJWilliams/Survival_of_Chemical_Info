@@ -1,0 +1,5 @@
+/users/yhb18174/TL_project/scripts/src/misc/misc_fns.py:72: DtypeWarning: Columns (139,148,157,166,175,184,193,202,211,220,229,346,355,364,373,382,391,400,409,418,427,436,445,453,461,469,477,485,493,501,509,517,525,533,541,549,557,565,573,581,589,597,605,613,621,629,637,834,876,884,1268,1269,1270,1271,1272,1273,1274,1275,1276,1277,1278,1279,1280,1281,1284,1287,1289) have mixed types. Specify dtype option on import or set low_memory=False.
+  [pd.read_csv(f, index_col=index_col) for f in matching_files], axis=0
+2026-12-02 17:00:19,208 | __init__ | Logger initialised.
+2026-12-02 17:00:19,227 | trainSingleTargetModel | 3x IQR trimming applied to Solubility: removed 0/4490 rows (0.00%). Bounds: -13.2300 to 7.0700
+RFRegressor - Final RandomForestRegressor trained

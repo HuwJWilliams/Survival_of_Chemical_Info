@@ -1,0 +1,5 @@
+/users/yhb18174/TL_project/scripts/src/misc/misc_fns.py:72: DtypeWarning: Columns (141,142,150,151,159,160,168,169,177,178,186,187,195,196,204,205,213,214,222,223,231,232,348,349,357,358,366,367,375,376,384,385,393,394,402,403,411,412,420,421,429,430,438,439,447,448,455,456,463,464,471,472,479,480,487,488,495,496,503,504,511,512,519,520,527,528,535,536,543,544,551,552,559,560,567,568,575,576,583,584,591,592,599,600,607,608,615,616,623,624,631,632,639,640,871,872,873,874,875,887,888,889,890,891,1268,1269,1270,1271,1272,1273,1274,1275,1276,1277,1278,1279,1280,1281,1284,1287,1289,1352,1577) have mixed types. Specify dtype option on import or set low_memory=False.
+  [pd.read_csv(f, index_col=index_col) for f in matching_files], axis=0
+2026-12-02 17:00:16,737 | __init__ | Logger initialised.
+2026-12-02 17:00:16,760 | trainSingleTargetModel | 3x IQR trimming applied to Hole_Reorganisation_Energy: removed 55/3632 rows (1.51%). Bounds: -0.1913 to 0.5310
+RFRegressor - Final RandomForestRegressor trained
