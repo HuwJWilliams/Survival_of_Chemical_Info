@@ -47,7 +47,7 @@ def main():
     by_property = {}
     ablation_names = set()
     full_paths = sorted(
-        args.results_dir.glob("*_predictions/mordred/random_forest/rf_performance.json")
+        args.results_dir.glob("*_predictions/molformer-dc/random_forest/rf_performance.json")
     )
     if not full_paths:
         parser.exit(
@@ -57,7 +57,8 @@ def main():
         rf_dir = full_path.parent
         ablations = sorted(
             rf_dir.glob(
-                "additional_features/mordred__exclude-groups-*/random_forest_performance.json"
+                #"additional_features/mordred__exclude-groups-*/random_forest_performance.json"
+                "additional_features/mordred__groups-*/random_forest_performance.json"
             )
         )
         if not ablations:

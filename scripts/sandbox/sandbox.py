@@ -3,7 +3,7 @@ from pathlib import Path
 
 # Enable only the analyses you want to run.
 run_1 = False  # Fine-tuning training loss
-run_2 = True  # Average descriptor performance
+run_2 = False  # Average descriptor performance
 run_3 = False  # RDKit feature importance for Mordred autocorrelation
 run_4 = False  # Atomic-mass autocorrelation distributions
 run_5 = False  # Fine-tuned vs ID-trimmed base predictions
@@ -17,6 +17,7 @@ run_12 = False  # Group-balanced Mordred selection across SVR, ridge and fixed-H
 run_13 = False
 run_14 = False  # Recalculate external metrics for one saved prediction file
 run_15 = False  # Ridge minus RF Pearson r by Mordred descriptor group
+run_16 = True
 
 if any((run_1, run_2, run_3, run_4, run_5, run_6, run_7, run_8, run_11)):
     import matplotlib.pyplot as plt
@@ -2714,3 +2715,35 @@ if run_13:
         save_fname="full_vs_subset_PCA",
         save_extra_data=True,
     )
+
+if run_16:
+    import sys
+    from pathlib import Path
+
+    PROJECT_ROOT = next(
+        p for p in Path(__file__).resolve().parents
+        if (p / "scripts" / "src" / "datasets" / "group_descriptors.py").is_file()
+    )
+    sys.path.insert(0, str(PROJECT_ROOT / "scripts" / "src" / "datasets"))
+
+    from group_descriptors import getMordredGroups
+
+    groups = getMordredGroups()
+
+    print(groups.keys())
+
+    selected = [
+        "Autocorrelation",
+        "MoRSE",
+        "BCUT",
+        "PBF",
+        "GeometricalIndex",
+        "MolecularDistanceEdge",
+    ]
+
+    # Counts before feature cleaning.
+    for group in selected:
+        print(f"{group:<25} {len(set(groups[group])):>5}")
+
+    combined = set().union(*(set(groups[group]) for group in selected))
+    print(f"{'All six (unique)':<25} {len(combined):>5}")
