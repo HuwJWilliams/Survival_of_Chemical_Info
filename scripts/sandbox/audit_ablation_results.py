@@ -43,6 +43,11 @@ def audit(rf_dir):
             print(f"  {label}: no performance JSON found")
             continue
         data = json.loads(performance.read_text(encoding="utf-8"))
+        print(f"  {label}: n_repeats={data.get('n_repeats', 'unknown')}, "
+              f"base_seed={data.get('base_seed', 'unknown')}")
+        for record in data.get("external", {}).get("individual", []):
+            print(f"    recorded repeat={record.get('repeat')}, seed={record.get('seed')}, "
+                  f"r_pearson={record.get('r_pearson')}, rmse={record.get('rmse')}")
         means = data.get("external", {}).get("mean")
         print(f"  {label}: external mean = {means}")
         if means:
@@ -59,6 +64,9 @@ def audit(rf_dir):
             for category, relative in (
                 ("training values", "training_data/training_features.csv.gz"),
                 ("external predictions", "external_preds.csv.gz"),
+                ("train IDs", "training_data/split_train_ids.csv"),
+                ("test IDs", "training_data/split_validation_ids.csv"),
+                ("hyperparameters", "training_data/best_params.json"),
             ):
                 path = repeat / relative
                 if path.exists():
