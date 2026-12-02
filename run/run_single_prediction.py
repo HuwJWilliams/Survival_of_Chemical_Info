@@ -38,7 +38,9 @@ from misc_fns import loadData
 sys.path.insert(0, str(SRC_DIR / "datasets"))
 from feature_cleaning import cleanFeatureDF
 from group_descriptors import getGroups
-from fns.single_prediction_fns import partitionFineTuningMolecules, splitWithExtraTraining
+from fns.single_prediction_fns import (
+    matchAdditionalFeatureIDs, partitionFineTuningMolecules, splitWithExtraTraining,
+)
 
 # %% ===== Argument Parsing =====
 p = argparse.ArgumentParser()
@@ -251,7 +253,7 @@ if add_feats is not None and add_feats.get("feature_set") is not None:
         )
 
     additional_feats_df = pd.concat(
-        [pd.read_csv(file, index_col=0) for file in add_feature_files],
+        [pd.read_csv(file, index_col="ID", low_memory=False) for file in add_feature_files],
         axis=0,
     )
 
@@ -303,18 +305,20 @@ if add_feats is not None and add_feats.get("feature_set") is not None:
         f"add_{add_feats['feature_set']}_"
     )
 
-    unmatched_ids = X.index.difference(additional_feats_df.index)
+    X, id_match_report = matchAdditionalFeatureIDs(X, additional_feats_df)
+    with open(out_dir / "additional_feature_id_match.json", "w") as handle:
+        json.dump(id_match_report, handle, indent=4)
     print(
         f"Additional-feature ID coverage: "
-        f"{int(X.index.isin(additional_feats_df.index).sum())}/{len(X)} rows matched"
+        f"{id_match_report['matched_rows']}/{id_match_report['base_rows']} rows matched"
     )
-    if len(unmatched_ids):
+    unmatched_ids = id_match_report["base_ids_without_additional_features"]
+    if unmatched_ids:
         print(
-            f"WARNING: {len(unmatched_ids)} IDs have no additional-feature row. "
-            f"Examples: {unmatched_ids[:10].tolist()}. "
-            "With --max-nan-frac 0, this drops every added descriptor."
+            f"Excluded {len(unmatched_ids)} base rows without matching descriptors. "
+            f"Examples: {unmatched_ids[:10]}. "
+            "Full ID report saved to additional_feature_id_match.json."
         )
-    X = X.join(additional_feats_df, how="left")
     print(f"Added additional features: {len(selected_additional_feats)}")
 
 features_before_cleaning = X.columns.tolist()

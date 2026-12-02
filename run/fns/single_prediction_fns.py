@@ -3,6 +3,28 @@
 import pandas as pd
 
 
+def matchAdditionalFeatureIDs(base, additional):
+    """Join unique shared molecule IDs in base order, without filling absent rows."""
+    for label, frame in (("Base features", base), ("Additional features", additional)):
+        if frame.index.hasnans or not frame.index.is_unique:
+            raise ValueError(f"{label} must have non-missing, unique molecule IDs")
+    shared = base.index[base.index.isin(additional.index)]
+    if len(shared) == 0:
+        raise ValueError("No matching molecule IDs between base and additional features")
+    report = {
+        "base_rows": len(base),
+        "additional_rows": len(additional),
+        "matched_rows": len(shared),
+        "base_ids_without_additional_features": base.index[
+            ~base.index.isin(additional.index)
+        ].tolist(),
+        "additional_ids_without_base_features": additional.index[
+            ~additional.index.isin(base.index)
+        ].tolist(),
+    }
+    return base.loc[shared].join(additional.loc[shared], validate="one_to_one"), report
+
+
 def partitionFineTuningMolecules(data, reference_ids):
     """Set aside baseline rows absent from a complete fine-tuned embedding set."""
     if not data.index.is_unique or not reference_ids.is_unique:
