@@ -39,7 +39,10 @@ def main():
     )
     parser.add_argument("--split", choices=("external", "internal"), default="external")
     parser.add_argument(
-        "--feature-set", choices=("mordred", "molformer", "molformer-dc", "molformer-ibm"),
+        "--feature-set", choices=(
+            "mordred", "molformer", "molformer-dc", "molformer-ibm",
+            "ft-scaffold-molformer-dc",
+        ),
         default="mordred", help="Base feature directory; molformer aliases molformer-dc",
     )
     parser.add_argument(
