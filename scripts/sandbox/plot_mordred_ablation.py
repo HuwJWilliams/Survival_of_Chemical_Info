@@ -79,9 +79,9 @@ def main():
         "--metric", default="r_pearson", help="Performance metric to plot (default: r_pearson)"
     )
     parser.add_argument(
-        "--n-shown", type=int, default=4,
+        "--n-shown", type=int, default=5,
         help="Colour the top N performing groups per property and include them in the "
-             "legend; others remain grey (default: 4; 0 highlights none).",
+             "legend; others remain grey (default: 5; 0 highlights none).",
     )
     args = parser.parse_args()
     if args.n_shown < 0:
