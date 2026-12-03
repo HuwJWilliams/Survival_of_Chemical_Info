@@ -13,6 +13,7 @@ import matplotlib
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
+from matplotlib.patches import Patch
 
 
 def load_metrics(path, split):
@@ -78,12 +79,13 @@ def main():
         "--metric", default="r_pearson", help="Performance metric to plot (default: r_pearson)"
     )
     parser.add_argument(
-        "--key-groups", nargs="*",
-        default=["Autocorrelation", "BCUT", "MoRSE", "MoeType"],
-        help="Exact group labels to colour and include in the legend; all others are grey. "
-             "Default: Autocorrelation BCUT MoRSE MoeType. Pass without values for none.",
+        "--n-shown", type=int, default=4,
+        help="Colour the top N performing groups per property and include them in the "
+             "legend; others remain grey (default: 4; 0 highlights none).",
     )
     args = parser.parse_args()
+    if args.n_shown < 0:
+        parser.error("--n-shown must be non-negative")
     feature_set = "molformer-dc" if args.feature_set == "molformer" else args.feature_set
     mode = args.mode or ("remove" if feature_set == "mordred" else "add")
     group_prefix = "mordred__exclude-groups-" if mode == "remove" else "mordred__groups-"
@@ -152,7 +154,21 @@ def main():
         parser.exit(1, f"No comparable {args.split} {args.metric} results found\n")
     properties = sorted(by_property)
     labels = [baseline_label, *sorted(ablation_names)]
-    key_groups = list(dict.fromkeys(args.key_groups))
+    lower_is_better = args.metric.lower() in {
+        "rmse", "mse", "mae", "mape", "medae", "msle", "rmsle",
+        "mean_squared_error", "root_mean_squared_error", "mean_absolute_error",
+        "median_absolute_error", "mean_absolute_percentage_error", "mean_squared_log_error",
+    }
+    highlighted = {
+        prop: set(sorted(
+            (label for label in by_property[prop] if label != baseline_label),
+            key=lambda label: (
+                by_property[prop][label] * (1 if lower_is_better else -1), label
+            ),
+        )[:args.n_shown])
+        for prop in properties
+    }
+    key_groups = sorted(set().union(*highlighted.values()))
     palette = plt.get_cmap("tab20")
     group_colors = {group: palette(index % palette.N)
                     for index, group in enumerate(key_groups)}
@@ -161,9 +177,14 @@ def main():
         if label == baseline_label:
             return {"color": "#333333", "label": label}
         return {
-            "color": group_colors.get(label, "#bdbdbd"),
-            "label": label if label in group_colors else "_nolegend_",
+            "color": [group_colors[label] if label in highlighted[prop] else "#bdbdbd"
+                      for prop in properties],
+            "label": "_nolegend_",
         }
+
+    # Explicit handles keep legend colours correct even when a group's first bar is grey.
+    group_handles = [Patch(facecolor=group_colors[label], label=label)
+                     for label in key_groups]
 
     width = 0.8 / len(labels)
     fig, ax = plt.subplots(figsize=(max(12, len(properties) * 1.5), 7))
@@ -176,7 +197,8 @@ def main():
     ax.set_title(
         f"{feature_set}, {mode} Mordred groups: {args.split} {args.metric} (mean across repeats)"
     )
-    ax.legend(title=group_label, bbox_to_anchor=(1.02, 1), loc="upper left")
+    ax.legend(handles=[Patch(facecolor="#333333", label=baseline_label), *group_handles],
+              title=group_label, bbox_to_anchor=(1.02, 1), loc="upper left")
     ax.grid(axis="y", alpha=0.2)
     fig.tight_layout()
     args.output_dir.mkdir(parents=True, exist_ok=True)
@@ -208,8 +230,9 @@ def main():
             else f"Added-group model minus baseline ({args.metric})"
         )
         ax.set_title(f"{feature_set}: {mode} Mordred groups, {args.split} {args.metric}")
-        if any(label in group_colors for label in difference_labels):
-            ax.legend(title=group_label, bbox_to_anchor=(1.02, 1), loc="upper left")
+        if group_handles:
+            ax.legend(handles=group_handles, title=group_label,
+                      bbox_to_anchor=(1.02, 1), loc="upper left")
         ax.grid(axis="y", alpha=0.2)
         fig.tight_layout()
         difference_output = args.output_dir / f"{output_prefix}_difference_by_property.png"
