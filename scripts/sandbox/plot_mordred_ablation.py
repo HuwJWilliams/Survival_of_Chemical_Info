@@ -4,6 +4,7 @@ Run: python scripts/sandbox/plot_mordred_ablation.py
 """
 
 import argparse
+import csv
 import json
 import math
 from pathlib import Path
@@ -22,6 +23,30 @@ def load_metrics(path, split):
         for key, value in data.get(split, {}).get("mean", {}).items()
         if isinstance(value, (int, float)) and math.isfinite(value)
     }
+
+
+def read_metric(path, split, metric):
+    """Return a plottable value or a reason why it is unavailable."""
+    if not path.is_file():
+        return None, "missing performance file"
+    try:
+        with path.open(encoding="utf-8") as handle:
+            data = json.load(handle)
+    except (OSError, ValueError) as exc:
+        return None, f"cannot read performance file: {exc}"
+    if not isinstance(data, dict) or not isinstance(data.get(split), dict):
+        return None, f"missing or invalid {split} split"
+    means = data[split].get("mean")
+    if not isinstance(means, dict):
+        return None, "missing or invalid mean metrics"
+    if metric not in means:
+        return None, "missing metric"
+    value = means[metric]
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return None, f"non-numeric metric: {value!r}"
+    if not math.isfinite(value):
+        return None, f"non-finite metric: {value}"
+    return value, None
 
 
 def main():
@@ -68,30 +93,35 @@ def main():
         parser.exit(
             1, f"No {feature_set} RF result directories found under {args.results_dir}\n"
         )
+    # Infer expected groups from directories, including unfinished runs.
+    expected_groups = sorted({
+        path.name.removeprefix(group_prefix)
+        for rf_dir in rf_dirs
+        for path in (rf_dir / "additional_features").glob(f"{group_prefix}*")
+        if path.is_dir()
+    })
+    missing = []
     for rf_dir in rf_dirs:
         baseline_dir = rf_dir
         full_path = baseline_dir / "rf_performance.json"
         if not full_path.is_file():
             full_path = baseline_dir / "random_forest_performance.json"
-        if not full_path.is_file():
-            print(f"Skipping {rf_dir}: missing baseline in {baseline_dir}")
-            continue
-        ablations = sorted(
-            rf_dir.glob(
-                f"additional_features/{group_prefix}*/random_forest_performance.json"
-            )
-        )
-        if not ablations:
-            print(f"Skipping {rf_dir}: no group ablations")
-            continue
         runs = [(baseline_label, full_path)] + [
-            (path.parent.name.removeprefix(group_prefix), path)
-            for path in ablations
+            (group, rf_dir / "additional_features" / f"{group_prefix}{group}"
+             / "random_forest_performance.json")
+            for group in expected_groups
         ]
         endpoint = rf_dir.parents[1].name.removesuffix("_predictions")
         by_property[endpoint] = {}
         for label, path in runs:
-            value = load_metrics(path, args.split).get(args.metric)
+            value, reason = read_metric(path, args.split, args.metric)
+            if reason:
+                missing.append({
+                    "property": endpoint, "group": label, "split": args.split,
+                    "metric": args.metric, "reason": reason, "path": str(path),
+                })
+                print(f"Missing {endpoint} / {label} / {args.split} {args.metric}: "
+                      f"{reason} ({path})")
             if value is not None:
                 by_property[endpoint][label] = value
                 if label != baseline_label:
@@ -101,6 +131,17 @@ def main():
                 f"Skipping {endpoint}: missing {args.split} {args.metric} for {baseline_label}"
             )
             del by_property[endpoint]
+    args.output_dir.mkdir(parents=True, exist_ok=True)
+    report = args.output_dir / f"{output_prefix}_missing_metrics.csv"
+    with report.open("w", newline="", encoding="utf-8") as handle:
+        writer = csv.DictWriter(
+            handle, fieldnames=("property", "group", "split", "metric", "reason", "path")
+        )
+        writer.writeheader()
+        writer.writerows(missing)
+    print(f"Found {len(missing)} unavailable metric values; report saved to {report}")
+    if not expected_groups:
+        print("No group ablation directories found; expected groups cannot be inferred.")
     if not by_property:
         parser.exit(1, f"No comparable {args.split} {args.metric} results found\n")
     properties = sorted(by_property)
