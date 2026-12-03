@@ -179,6 +179,18 @@ def plot_effect_heatmaps(rows, output_dir, split, metric, feature_set):
                                         max(5, len(properties) * 0.4 + 2)))
         heatmap = ax.imshow(matrix, aspect="auto", interpolation="nearest",
                             cmap=cmap, vmin=-limit, vmax=limit)
+        for row_index, prop in enumerate(properties):
+            ranked_columns = sorted(
+                (index for index, group in enumerate(groups) if (prop, group) in values),
+                key=lambda index: (-values[prop, groups[index]], groups[index]),
+            )[:5]
+            for rank, column_index in enumerate(ranked_columns, start=1):
+                value = values[prop, groups[column_index]]
+                red, green, blue, _ = cmap(heatmap.norm(value))
+                brightness = 0.299 * red + 0.587 * green + 0.114 * blue
+                ax.text(column_index, row_index, str(rank), ha="center", va="center",
+                        color="black" if brightness > 0.5 else "white",
+                        fontsize=9, fontweight="bold")
         ax.set_xticks(range(len(groups)), groups, rotation=90)
         ax.set_yticks(range(len(properties)), properties)
         ax.set_xlabel("Descriptor group (descending mean difference)")
