@@ -1,4 +1,4 @@
-"""Boxplots and property scatter plots of paired descriptor-group effects."""
+"""Boxplots, scatter plots, and heatmaps of paired descriptor-group effects."""
 
 import argparse
 import csv
@@ -104,6 +104,7 @@ def plot_effects(rows, output_dir, split, metric, feature_set):
             writer.writerows(records)
     print(f"Saved {stem.with_suffix('.png')} and summary/per-property CSVs")
     plot_property_effects(rows, output_dir, split, metric, feature_set)
+    plot_effect_heatmaps(rows, output_dir, split, metric, feature_set)
 
 
 def plot_property_effects(rows, output_dir, split, metric, feature_set):
@@ -148,6 +149,50 @@ def plot_property_effects(rows, output_dir, split, metric, feature_set):
     fig.savefig(output, dpi=180, bbox_inches="tight")
     plt.close(fig)
     print(f"Saved property scatter plot to {output}")
+
+
+def plot_effect_heatmaps(rows, output_dir, split, metric, feature_set):
+    """Sort both axes by descending mean ablation-minus-baseline effect."""
+    # Share a symmetric scale across modes, including when every delta is zero.
+    limit = max(abs(row["delta"]) for row in rows) or 1.0
+    cmap = plt.get_cmap("RdBu_r").copy()
+    cmap.set_bad("#bdbdbd")
+    for mode in ("add", "remove"):
+        mode_rows = [row for row in rows if row["mode"] == mode]
+        if not mode_rows:
+            continue
+        cells = {}
+        for row in mode_rows:
+            cells.setdefault((row["property"], row["group"]), []).append(row["delta"])
+        # Average duplicate property/group records before averaging across properties.
+        values = {key: mean(deltas) for key, deltas in cells.items()}
+        grouped = {}
+        by_property = {}
+        for (prop, group), value in values.items():
+            grouped.setdefault(group, []).append(value)
+            by_property.setdefault(prop, []).append(value)
+        groups = sorted(grouped, key=lambda group: (-mean(grouped[group]), group))
+        properties = sorted(by_property, key=lambda prop: (-mean(by_property[prop]), prop))
+        matrix = [[values.get((prop, group), float("nan")) for group in groups]
+                  for prop in properties]
+        fig, ax = plt.subplots(figsize=(max(10, len(groups) * 0.45 + 3),
+                                        max(5, len(properties) * 0.4 + 2)))
+        heatmap = ax.imshow(matrix, aspect="auto", interpolation="nearest",
+                            cmap=cmap, vmin=-limit, vmax=limit)
+        ax.set_xticks(range(len(groups)), groups, rotation=90)
+        ax.set_yticks(range(len(properties)), properties)
+        ax.set_xlabel("Descriptor group (descending mean difference)")
+        ax.set_ylabel("Property (descending mean difference)")
+        fig.colorbar(heatmap, ax=ax, label=f"Change in {metric}: ablation minus baseline")
+        if len(values) < len(groups) * len(properties):
+            from matplotlib.patches import Patch
+            ax.legend(handles=[Patch(facecolor="#bdbdbd", label="Missing result")],
+                      loc="upper left", bbox_to_anchor=(0, 1.08), frameon=False)
+        fig.tight_layout()
+        output = output_dir / f"{feature_set}_{mode}_{split}_{metric}_group_effect_heatmap.png"
+        fig.savefig(output, dpi=180, bbox_inches="tight")
+        plt.close(fig)
+        print(f"Saved effect heatmap to {output}")
 
 
 def main():
