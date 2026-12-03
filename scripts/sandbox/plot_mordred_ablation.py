@@ -159,18 +159,27 @@ def main():
         "mean_squared_error", "root_mean_squared_error", "mean_absolute_error",
         "median_absolute_error", "mean_absolute_percentage_error", "mean_squared_log_error",
     }
-    highlighted = {
-        prop: set(sorted(
+    ranked_groups = {
+        prop: sorted(
             (label for label in by_property[prop] if label != baseline_label),
             key=lambda label: (
                 by_property[prop][label] * (1 if lower_is_better else -1), label
             ),
-        )[:args.n_shown])
+        )
         for prop in properties
+    }
+    highlighted = {prop: set(groups[:args.n_shown])
+                   for prop, groups in ranked_groups.items()}
+    top_five_counts = {
+        label: sum(label in groups[:5] for groups in ranked_groups.values())
+        for label in ablation_names
     }
     key_groups = sorted(set().union(*highlighted.values()))
     palette = plt.get_cmap("tab20")
-    group_colors = {group: palette(index % palette.N)
+    # tab20 contains two grey entries; reserve grey for unhighlighted bars.
+    highlight_colors = [palette(index) for index in range(palette.N)
+                        if index not in (14, 15)]
+    group_colors = {group: highlight_colors[index % len(highlight_colors)]
                     for index, group in enumerate(key_groups)}
 
     def bar_style(label):
@@ -183,7 +192,8 @@ def main():
         }
 
     # Explicit handles keep legend colours correct even when a group's first bar is grey.
-    group_handles = [Patch(facecolor=group_colors[label], label=label)
+    group_handles = [Patch(facecolor=group_colors[label],
+                           label=f"{label} (top 5: {top_five_counts[label]})")
                      for label in key_groups]
 
     width = 0.8 / len(labels)
