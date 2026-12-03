@@ -88,14 +88,10 @@ def plot_effects(rows, output_dir, split, metric, feature_set):
                               "mean_delta": mean(values),
                               "median_delta": median(values),
                               "sd_across_properties": stdev(values) if len(values) > 1 else ""})
-        ax.set_yticks(range(len(groups)), [f"{g} (n={len(grouped[g])})" for g in groups])
+        ax.set_yticks(range(len(groups)), groups)
         ax.axvline(0, color="black", linewidth=0.8)
         ax.set_xlabel(f"Change in {metric}: ablation minus baseline")
-        baseline_label = "Full Mordred" if feature_set == "mordred" else feature_set
-        ax.set_title(f"{'Adding' if mode == 'add' else 'Removing'} one group\nBaseline: {baseline_label}")
         ax.grid(axis="x", alpha=0.2)
-    fig.suptitle(f"{feature_set}: {split} effects across properties\n"
-                 "Boxes: interquartile range; line: median; whiskers: 1.5 IQR")
     fig.tight_layout()
     stem = output_dir / f"{feature_set}_{split}_{metric}_group_effect_boxplot"
     fig.savefig(stem.with_suffix(".png"), dpi=180, bbox_inches="tight")
