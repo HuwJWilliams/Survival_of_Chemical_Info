@@ -77,6 +77,12 @@ def main():
     parser.add_argument(
         "--metric", default="r_pearson", help="Performance metric to plot (default: r_pearson)"
     )
+    parser.add_argument(
+        "--key-groups", nargs="*",
+        default=["Autocorrelation", "BCUT", "MoRSE", "MoeType"],
+        help="Exact group labels to colour and include in the legend; all others are grey. "
+             "Default: Autocorrelation BCUT MoRSE MoeType. Pass without values for none.",
+    )
     args = parser.parse_args()
     feature_set = "molformer-dc" if args.feature_set == "molformer" else args.feature_set
     mode = args.mode or ("remove" if feature_set == "mordred" else "add")
@@ -146,12 +152,25 @@ def main():
         parser.exit(1, f"No comparable {args.split} {args.metric} results found\n")
     properties = sorted(by_property)
     labels = [baseline_label, *sorted(ablation_names)]
+    key_groups = list(dict.fromkeys(args.key_groups))
+    palette = plt.get_cmap("tab20")
+    group_colors = {group: palette(index % palette.N)
+                    for index, group in enumerate(key_groups)}
+
+    def bar_style(label):
+        if label == baseline_label:
+            return {"color": "#333333", "label": label}
+        return {
+            "color": group_colors.get(label, "#bdbdbd"),
+            "label": label if label in group_colors else "_nolegend_",
+        }
+
     width = 0.8 / len(labels)
     fig, ax = plt.subplots(figsize=(max(12, len(properties) * 1.5), 7))
     for index, label in enumerate(labels):
         positions = [i - 0.4 + width * (index + 0.5) for i in range(len(properties))]
         heights = [by_property[prop].get(label, float("nan")) for prop in properties]
-        ax.bar(positions, heights, width=width, label=label)
+        ax.bar(positions, heights, width=width, **bar_style(label))
     ax.set_xticks(range(len(properties)), properties, rotation=45, ha="right")
     ax.set_ylabel(args.metric)
     ax.set_title(
@@ -181,7 +200,7 @@ def main():
                 if label in by_property[prop] else float("nan")
                 for prop in properties
             ]
-            ax.bar(positions, differences, width=width, label=label)
+            ax.bar(positions, differences, width=width, **bar_style(label))
         ax.axhline(0, color="black", linewidth=0.8)
         ax.set_xticks(range(len(properties)), properties, rotation=45, ha="right")
         ax.set_ylabel(
@@ -189,7 +208,8 @@ def main():
             else f"Added-group model minus baseline ({args.metric})"
         )
         ax.set_title(f"{feature_set}: {mode} Mordred groups, {args.split} {args.metric}")
-        ax.legend(title=group_label, bbox_to_anchor=(1.02, 1), loc="upper left")
+        if any(label in group_colors for label in difference_labels):
+            ax.legend(title=group_label, bbox_to_anchor=(1.02, 1), loc="upper left")
         ax.grid(axis="y", alpha=0.2)
         fig.tight_layout()
         difference_output = args.output_dir / f"{output_prefix}_difference_by_property.png"
