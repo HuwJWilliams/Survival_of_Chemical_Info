@@ -1,4 +1,4 @@
-"""Boxplots of paired descriptor-group effects across properties."""
+"""Boxplots and property scatter plots of paired descriptor-group effects."""
 
 import argparse
 import csv
@@ -8,6 +8,7 @@ from statistics import mean, median, stdev
 
 from plot_mordred_ablation import load_metrics
 import matplotlib.pyplot as plt
+from matplotlib.lines import Line2D
 
 
 def performance_path(folder, baseline=False):
@@ -102,6 +103,51 @@ def plot_effects(rows, output_dir, split, metric, feature_set):
             writer.writeheader()
             writer.writerows(records)
     print(f"Saved {stem.with_suffix('.png')} and summary/per-property CSVs")
+    plot_property_effects(rows, output_dir, split, metric, feature_set)
+
+
+def plot_property_effects(rows, output_dir, split, metric, feature_set):
+    """Show each property's paired effect using the boxplot's group ordering."""
+    properties = sorted({row["property"] for row in rows})
+    modes = [mode for mode in ("add", "remove") if any(r["mode"] == mode for r in rows)]
+    max_groups = max(len({r["group"] for r in rows if r["mode"] == mode})
+                     for mode in modes)
+    palette = plt.get_cmap("tab20" if len(properties) <= 20 else "turbo")
+    colors = {prop: palette(index if len(properties) <= 20
+                            else index / max(1, len(properties) - 1))
+              for index, prop in enumerate(properties)}
+    # Small, fixed vertical offsets make coincident values visible without changing x.
+    offsets = {prop: 0.4 * (index / max(1, len(properties) - 1) - 0.5)
+               if len(properties) > 1 else 0
+               for index, prop in enumerate(properties)}
+    fig, axes = plt.subplots(1, len(modes), squeeze=False,
+                             figsize=(8 * len(modes), max(5, max_groups * 0.36 + 2)))
+    for ax, mode in zip(axes[0], modes):
+        mode_rows = [row for row in rows if row["mode"] == mode]
+        grouped = {}
+        for row in mode_rows:
+            grouped.setdefault(row["group"], []).append(row["delta"])
+        groups = sorted(grouped, key=lambda group: median(grouped[group]))
+        positions = {group: index for index, group in enumerate(groups)}
+        for prop in properties:
+            points = [row for row in mode_rows if row["property"] == prop]
+            ax.scatter([row["delta"] for row in points],
+                       [positions[row["group"]] + offsets[prop] for row in points],
+                       color=colors[prop], s=30, alpha=0.85, zorder=3)
+        ax.set_yticks(range(len(groups)), groups)
+        ax.set_ylim(-0.5, len(groups) - 0.5)
+        ax.axvline(0, color="black", linewidth=0.8)
+        ax.set_xlabel(f"Change in {metric}: ablation minus baseline")
+        ax.grid(axis="x", alpha=0.2)
+    handles = [Line2D([], [], marker="o", linestyle="none", color=colors[prop],
+                      label=prop, alpha=0.85) for prop in properties]
+    axes[0, -1].legend(handles=handles, title="Property", bbox_to_anchor=(1.02, 1),
+                       loc="upper left")
+    fig.tight_layout()
+    output = output_dir / f"{feature_set}_{split}_{metric}_group_effect_scatter.png"
+    fig.savefig(output, dpi=180, bbox_inches="tight")
+    plt.close(fig)
+    print(f"Saved property scatter plot to {output}")
 
 
 def main():
