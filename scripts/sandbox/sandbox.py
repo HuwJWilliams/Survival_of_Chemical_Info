@@ -1883,15 +1883,22 @@ if run_10:
     def score(path):
         with path.open() as handle:
             metrics = json.load(handle)["external"]["mean"]
-        for key in ("pearson_r", "Pearson_r", "Pearson_R", "Pearson"):
+        for key in ("r_pearson", "pearson_r", "Pearson_r", "Pearson_R", "Pearson"):
             if key in metrics:
                 return float(metrics[key])
         raise KeyError(f"No Pearson r in {path}: {list(metrics)}")
 
+    def performance_file(folder, baseline=False):
+        names = ("rf_performance.json", "random_forest_performance.json")
+        if not baseline:
+            names = names[::-1]
+        candidates = [folder / name for name in names]
+        return next((path for path in candidates if path.is_file()), candidates[0])
+
     rows = []
     for prop in properties:
         paths = {
-            feature: Path(path) / "random_forest"
+            feature: Path(path)
             for feature, path in FULL_PATHING["prediction_output_dirs"]
             .get(prop, {})
             .items()
@@ -1901,14 +1908,11 @@ if run_10:
             continue
         emb_base = Path(paths[embedding]) / model_name
         files = {
-            "Embedding": emb_base / f"{model_name}_performance.json",
-            "Mordred": Path(paths["mordred"])
-            / model_name
-            / f"{model_name}_performance.json",
-            "Embedding + Mordred": emb_base
-            / "additional_features"
-            / "mordred"
-            / f"{model_name}_performance.json",
+            "Embedding": performance_file(emb_base, baseline=True),
+            "Mordred": performance_file(paths["mordred"] / model_name, baseline=True),
+            "Embedding + Mordred": performance_file(
+                emb_base / "additional_features" / "mordred"
+            ),
         }
         missing = [str(path) for path in files.values() if not path.is_file()]
         if missing:
