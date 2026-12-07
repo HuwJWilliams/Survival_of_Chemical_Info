@@ -16,6 +16,9 @@ import matplotlib.pyplot as plt
 from matplotlib.patches import Patch
 
 
+EXCLUDED_PROPERTIES = {"pka_paper1_basic", "pka_paper1_acidic"}
+
+
 def load_metrics(path, split):
     with path.open(encoding="utf-8") as handle:
         data = json.load(handle)
@@ -112,7 +115,9 @@ def main():
     by_property = {}
     ablation_names = set()
     rf_dirs = sorted(
-        args.results_dir.glob(f"*_predictions/{feature_set}/random_forest")
+        rf_dir
+        for rf_dir in args.results_dir.glob(f"*_predictions/{feature_set}/random_forest")
+        if rf_dir.parents[1].name.removesuffix("_predictions") not in EXCLUDED_PROPERTIES
     )
     if not rf_dirs:
         parser.exit(

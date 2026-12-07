@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 from statistics import mean, median, stdev
 
-from plot_mordred_ablation import load_metrics
+from plot_mordred_ablation import EXCLUDED_PROPERTIES, load_metrics
 import matplotlib.pyplot as plt
 from matplotlib.lines import Line2D
 
@@ -26,6 +26,8 @@ def collect_effects(results_dir, feature_set, mode, split, metric):
     rows = []
     prefix = "mordred__groups-" if mode == "add" else "mordred__exclude-groups-"
     for rf_dir in sorted(results_dir.glob(f"*_predictions/{feature_set}/random_forest")):
+        if rf_dir.parents[1].name.removesuffix("_predictions") in EXCLUDED_PROPERTIES:
+            continue
         baseline_dir = rf_dir
         baseline_path = performance_path(baseline_dir, baseline=True)
         if baseline_path is None:
