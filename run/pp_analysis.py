@@ -93,7 +93,7 @@ parser.add_argument(
 parser.add_argument(
     "--analysis-metrics",
     nargs="+",
-    default=["pearson_r"],
+    default=["pearson_r", "rmse"],
     choices=["r2", "pearson_r", "bias", "sdep", "rmse"],
     help="Analysis metrics to plot",
 )
