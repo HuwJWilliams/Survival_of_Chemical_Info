@@ -12,7 +12,7 @@ run_7 = False
 run_8 = False
 run_11 = False  # Mordred group importance across properties
 run_9 = False  # MoeType Pearson r SD across descriptors, excluding LabuteASA
-run_10 = False  # Property prediction comparison plot
+run_10 = True  # Property prediction comparison plot
 run_12 = False  # Group-balanced Mordred selection across SVR, ridge and fixed-HP RF
 run_13 = False
 run_14 = False  # Recalculate external metrics for one saved prediction file
@@ -1863,8 +1863,8 @@ if run_10:
         "log_ld50",
         "pic50",
         "pka",
-        "pka_paper1_acidic",
-        "pka_paper1_basic",
+        # "pka_paper1_acidic",
+        # "pka_paper1_basic",
     ]
     labels = {
         "aq_sol": "Aqueous Solubility",
