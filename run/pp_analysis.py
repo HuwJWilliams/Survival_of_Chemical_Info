@@ -40,6 +40,15 @@ v = Visualise(save_all=False)
 FULL_PATHING = getPaths(PATHING_JSON_PATH)
 RESULTS_DIR = FULL_PATHING["imp_dirs"]["results_dir"]
 PREDS_DIR = getSinglePropertyPaths(FULL_PATHING)
+PREDS_DIR = {
+    **{
+        prop: paths
+        for prop, paths in PREDS_DIR.items()
+        if prop not in {"pka_paper1_basic", "pka_paper1_acidic"}
+    },
+    # "pka_paper1_basic": PREDS_DIR["pka_paper1_basic"],
+    # "pka_paper1_acidic": PREDS_DIR["pka_paper1_acidic"],
+}
 AVAILABLE_FEATURE_SETS = sorted(
     set(SUPPORTED_FEATURE_SETS).union(
         feature for property_paths in PREDS_DIR.values() for feature in property_paths
