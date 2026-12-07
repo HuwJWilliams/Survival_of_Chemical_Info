@@ -16,7 +16,13 @@ import matplotlib.pyplot as plt
 from matplotlib.patches import Patch
 
 
-EXCLUDED_PROPERTIES = {"pka_paper1_basic", "pka_paper1_acidic"}
+# Ablation properties are named after result folders, not just configuration keys.
+EXCLUDED_PROPERTIES = {
+    "PKA_P1B",
+    "PKA_P1A",
+    "pka_paper1_basic",
+    "pka_paper1_acidic",
+}
 
 
 def load_metrics(path, split):
