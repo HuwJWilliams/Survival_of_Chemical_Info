@@ -3,7 +3,7 @@ from pathlib import Path
 
 # Enable only the analyses you want to run.
 run_1 = False  # Fine-tuning training loss
-run_2 = False  # Average descriptor performance
+run_2 = True  # Average descriptor performance
 run_3 = False  # RDKit feature importance for Mordred autocorrelation
 run_4 = False  # Atomic-mass autocorrelation distributions
 run_5 = False  # Fine-tuned vs ID-trimmed base predictions
@@ -12,12 +12,12 @@ run_7 = False
 run_8 = False
 run_11 = False  # Mordred group importance across properties
 run_9 = False  # MoeType Pearson r SD across descriptors, excluding LabuteASA
-run_10 = True  # Property prediction comparison plot
+run_10 = False  # Property prediction comparison plot
 run_12 = False  # Group-balanced Mordred selection across SVR, ridge and fixed-HP RF
 run_13 = False
 run_14 = False  # Recalculate external metrics for one saved prediction file
 run_15 = False  # Ridge minus RF Pearson r by Mordred descriptor group
-run_16 = True
+run_16 = False
 
 if any((run_1, run_2, run_3, run_4, run_5, run_6, run_7, run_8, run_11)):
     import matplotlib.pyplot as plt
@@ -253,9 +253,7 @@ if run_2:
         "lipinski_embeddings_and_descriptor_predictions"
     )
     experiments = [
-        ("pred_mordred_tr_molformer-dc", "ridge"),
-        ("pred_mordred_tr_maccs", "svr"),
-        ("pred_mordred_tr_maccs", "ridge"),
+        ("pred_mordred_tr_molformer-dc", "svr"),
     ]
     averages = []
     for exp, model in experiments:
