@@ -676,8 +676,22 @@ def plotSummaryHeatmaps(
                 ascending=metric.lower() in lower_is_better_metrics,
             )
 
+        # Keep feature families adjacent while retaining their supplied order within
+        # each family. Ranks still compare all feature sets for each property.
+        def feature_family(feature):
+            if feature in {"rdkit", "mordred"}:
+                return 0
+            if feature in {"morgan", "maccs"}:
+                return 1
+            if feature.startswith("ft-"):
+                return 3
+            return 2
+
+        ranked_features = sorted(ranking_df.columns, key=feature_family)
+        ranking_df = ranking_df[ranked_features]
+
         plt.figure(figsize=figsize)
-        sns.heatmap(
+        ax = sns.heatmap(
             ranking_df,
             annot=True,
             fmt=".0f",
@@ -686,6 +700,11 @@ def plotSummaryHeatmaps(
             linecolor="white",
             cbar_kws={"label": "placement rank (1 = best)"},
         )
+        for column in range(1, len(ranked_features)):
+            if feature_family(ranked_features[column - 1]) != feature_family(
+                ranked_features[column]
+            ):
+                ax.axvline(column, color="black", linewidth=1.5)
         plt.title(
             f"{split_name} average {metric} placement",
             fontsize=16,
